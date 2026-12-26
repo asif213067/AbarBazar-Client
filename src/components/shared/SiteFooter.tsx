@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Image from "next/image";
 import Link from "next/link";
-import { Leaf } from "lucide-react";
 import { toast } from "sonner";
+import { SocialLinks } from "@/components/shared/SocialLinks";
 
 const NAVIGATION_LINKS = [
   { href: "/", label: "Home" },
@@ -20,14 +21,9 @@ const MARKETPLACE_LINKS = [
   { href: "/help", label: "Help Center" },
 ];
 
-const SOCIAL_LINKS = [
-  { label: "FB", href: "#", aria: "Facebook" },
-  { label: "IG", href: "#", aria: "Instagram" },
-  { label: "IN", href: "#", aria: "LinkedIn" },
-];
-
 export function SiteFooter() {
   const [email, setEmail] = useState("");
+  const currentYear = new Date().getFullYear();
 
   const handleSubscribe = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -46,13 +42,18 @@ export function SiteFooter() {
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-12">
           {/* Brand Column */}
           <div className="lg:col-span-4">
-            <Link href="/" className="inline-flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <Leaf className="h-4 w-4" strokeWidth={2.2} />
-              </span>
-              <span className="font-display text-xl tracking-tight text-foreground">
-                AbarBazar
-              </span>
+            <Link
+              href="/"
+              aria-label="AbarBazar Home"
+              className="inline-flex items-center transition-opacity duration-150 hover:opacity-90"
+            >
+              <Image
+                src="/images/logo.png"
+                alt="AbarBazar — Give Good Things Another Life."
+                width={200}
+                height={67}
+                className="h-10 w-auto object-contain"
+              />
             </Link>
             <p className="mt-4 max-w-xs text-sm leading-6 text-muted-foreground">
               Give Good Things Another Life. Bangladesh&apos;s community-first
@@ -62,17 +63,8 @@ export function SiteFooter() {
               <p>Road 11, Banani, Dhaka 1213, Bangladesh</p>
               <p>hello@abarbazar.bd · +880 1711-000420</p>
             </div>
-            <div className="mt-5 flex items-center gap-2.5">
-              {SOCIAL_LINKS.map((item) => (
-                <a
-                  key={item.label}
-                  href={item.href}
-                  aria-label={item.aria}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card text-[11px] font-semibold text-foreground transition-colors duration-150 hover:border-primary hover:text-primary"
-                >
-                  {item.label}
-                </a>
-              ))}
+            <div className="mt-5">
+              <SocialLinks />
             </div>
           </div>
 
@@ -145,8 +137,8 @@ export function SiteFooter() {
           </div>
         </div>
 
-        <div className="mt-12 border-t border-border pt-6 text-xs text-muted-foreground">
-          © 2026 AbarBazar. All rights reserved.
+        <div className="mt-12 border-t border-border pt-6 text-left text-xs text-muted-foreground sm:text-center lg:text-center">
+          © {currentYear} AbarBazar. All rights reserved.
         </div>
       </div>
     </footer>

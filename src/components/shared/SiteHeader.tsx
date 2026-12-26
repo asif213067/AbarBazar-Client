@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { Leaf, Menu, Search, X } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { Menu, Search, X } from "lucide-react";
 
 const NAV_LINKS = [
   { href: "/", label: "Home" },
@@ -13,7 +14,15 @@ const NAV_LINKS = [
   { href: "/contact", label: "Contact" },
 ];
 
+function isNavLinkActive(pathname: string, href: string): boolean {
+  if (href === "/") {
+    return pathname === "/";
+  }
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
 export function SiteHeader() {
+  const pathname = usePathname();
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -35,14 +44,17 @@ export function SiteHeader() {
         {/* Brand Logo */}
         <Link
           href="/"
-          className="flex shrink-0 items-center gap-2.5 transition-opacity duration-150 hover:opacity-90"
+          aria-label="AbarBazar Home"
+          className="flex shrink-0 items-center transition-opacity duration-150 hover:opacity-90"
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <Leaf className="h-4 w-4" strokeWidth={2.2} />
-          </span>
-          <span className="font-display text-xl tracking-tight text-foreground">
-            AbarBazar
-          </span>
+          <Image
+            src="/images/logo.png"
+            alt="AbarBazar — Give Good Things Another Life."
+            width={180}
+            height={60}
+            priority
+            className="h-8 w-auto object-contain sm:h-9"
+          />
         </Link>
 
         {/* Desktop Nav Links */}
@@ -50,15 +62,23 @@ export function SiteHeader() {
           aria-label="Main navigation"
           className="hidden items-center gap-6 lg:flex"
         >
-          {NAV_LINKS.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="text-sm font-medium text-muted-foreground transition-colors duration-150 hover:text-primary"
-            >
-              {link.label}
-            </Link>
-          ))}
+          {NAV_LINKS.map((link) => {
+            const active = isNavLinkActive(pathname, link.href);
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                aria-current={active ? "page" : undefined}
+                className={`relative py-1 text-sm transition-colors duration-200 after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-full after:origin-left after:rounded-full after:bg-primary after:transition-transform after:duration-200 after:ease-out ${
+                  active
+                    ? "font-semibold text-primary after:scale-x-100"
+                    : "font-medium text-muted-foreground after:scale-x-0 hover:text-primary"
+                }`}
+              >
+                {link.label}
+              </Link>
+            );
+          })}
         </nav>
 
         {/* Desktop Search + Auth Buttons */}
@@ -133,16 +153,24 @@ export function SiteHeader() {
           </form>
 
           <nav className="flex flex-col gap-1" aria-label="Mobile navigation">
-            {NAV_LINKS.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                onClick={() => setMobileMenuOpen(false)}
-                className="rounded-lg px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-surface-low hover:text-primary"
-              >
-                {link.label}
-              </Link>
-            ))}
+            {NAV_LINKS.map((link) => {
+              const active = isNavLinkActive(pathname, link.href);
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  aria-current={active ? "page" : undefined}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`rounded-lg border-l-2 px-3 py-2 text-sm transition-colors duration-200 ${
+                    active
+                      ? "border-primary bg-primary-container/30 font-semibold text-primary"
+                      : "border-transparent font-medium text-foreground hover:bg-surface-low hover:text-primary"
+                  }`}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
           </nav>
 
           <div className="mt-4 flex gap-2.5">

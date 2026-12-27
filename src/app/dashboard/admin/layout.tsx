@@ -1,0 +1,10 @@
+import type { ReactNode } from "react";
+import { AdminDashboardShell } from "@/components/dashboard/admin/AdminDashboardShell";
+
+export default function AdminDashboardLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  return <AdminDashboardShell>{children}</AdminDashboardShell>;
+}

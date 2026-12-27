@@ -1,24 +1,36 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertCircle, CheckCircle2, Loader2, Package, XCircle } from "lucide-react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  Loader2,
+  Package,
+  Pencil,
+  Star,
+  XCircle,
+} from "lucide-react";
 import { toast } from "sonner";
+import { ReviewDialog } from "@/components/dashboard/buyer/ReviewDialog";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import {
   cancelMyOrder,
   confirmMyOrderDelivery,
   fetchMyOrders,
+  fetchMyReviews,
 } from "@/lib/buyer-api";
 import { formatBDT } from "@/lib/format";
 import {
   formatOrderStatusLabel,
   formatPaymentStatusLabel,
   getOrderStatusBadgeClasses,
+  type BuyerOrder,
   type OrderStatus,
 } from "@/types/buyer";
+import type { ReviewItem } from "@/types/marketplace";
 
 const STATUS_TABS: Array<{ value: OrderStatus | "all"; label: string }> = [
   { value: "all", label: "All Orders" },
@@ -29,23 +41,51 @@ const STATUS_TABS: Array<{ value: OrderStatus | "all"; label: string }> = [
   { value: "cancelled", label: "Cancelled" },
 ];
 
+type ReviewModalState =
+  | {
+      mode: "create";
+      order: BuyerOrder;
+    }
+  | {
+      mode: "edit";
+      order: BuyerOrder;
+      review: ReviewItem;
+    }
+  | null;
+
 export default function BuyerOrdersPage() {
   const { user } = useCurrentUser();
   const queryClient = useQueryClient();
   const [statusFilter, setStatusFilter] = useState<OrderStatus | "all">("all");
+  const [page, setPage] = useState(1);
+  const [reviewModal, setReviewModal] = useState<ReviewModalState>(null);
 
-  const queryKey = ["buyer-orders", user?.id, statusFilter];
+  const queryKey = ["buyer-orders", user?.id, statusFilter, page];
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey,
     queryFn: () =>
       fetchMyOrders({
-        page: 1,
-        limit: 50,
+        page,
+        limit: 20,
         status: statusFilter === "all" ? undefined : statusFilter,
       }),
     enabled: Boolean(user?.id),
   });
+
+  const { data: myReviewsData } = useQuery({
+    queryKey: ["buyer-reviews", user?.id],
+    queryFn: () => fetchMyReviews(1, 50),
+    enabled: Boolean(user?.id),
+  });
+
+  const reviewsByOrderId = useMemo(() => {
+    const map = new Map<string, ReviewItem>();
+    for (const review of myReviewsData?.reviews ?? []) {
+      map.set(review.orderId, review);
+    }
+    return map;
+  }, [myReviewsData?.reviews]);
 
   const invalidateOrders = () => {
     void queryClient.invalidateQueries({ queryKey: ["buyer-orders", user?.id] });
@@ -65,7 +105,7 @@ export default function BuyerOrdersPage() {
   const deliverMutation = useMutation({
     mutationFn: confirmMyOrderDelivery,
     onSuccess: () => {
-      toast.success("Delivery confirmed! Thank you for shopping on AbarBazar.");
+      toast.success("Delivery confirmed! You can now leave a review.");
       invalidateOrders();
     },
     onError: (err) => {
@@ -76,14 +116,20 @@ export default function BuyerOrdersPage() {
   });
 
   const orders = data?.orders ?? [];
+  const meta = data?.meta;
+
+  const handleFilterChange = (next: OrderStatus | "all") => {
+    setStatusFilter(next);
+    setPage(1);
+  };
 
   return (
     <div className="space-y-6">
       <div>
         <h2 className="font-display text-2xl text-foreground">My Orders</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Track order progress, confirm deliveries, or cancel unpaid pending
-          orders.
+          Track order progress, confirm deliveries, review sellers, or cancel
+          unpaid pending orders.
         </p>
       </div>
 
@@ -95,7 +141,7 @@ export default function BuyerOrdersPage() {
             <button
               key={tab.value}
               type="button"
-              onClick={() => setStatusFilter(tab.value)}
+              onClick={() => handleFilterChange(tab.value)}
               className={`inline-flex h-9 items-center rounded-full border px-4 text-xs font-semibold transition-colors ${
                 active
                   ? "border-primary bg-primary text-primary-foreground"
@@ -159,6 +205,8 @@ export default function BuyerOrdersPage() {
               const canCancel =
                 order.status === "pending" && order.paymentStatus !== "paid";
               const canConfirmDelivery = order.status === "shipped";
+              const isDelivered = order.status === "delivered";
+              const existingReview = reviewsByOrderId.get(order.id);
               const isActionPending =
                 (cancelMutation.isPending &&
                   cancelMutation.variables === order.id) ||
@@ -211,6 +259,12 @@ export default function BuyerOrdersPage() {
                         <span className="inline-flex items-center rounded-full bg-surface-low px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
                           Payment: {formatPaymentStatusLabel(order.paymentStatus)}
                         </span>
+                        {existingReview ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
+                            <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                            Reviewed ({existingReview.rating}/5)
+                          </span>
+                        ) : null}
                         <span className="font-mono text-xs font-semibold tabular-nums text-foreground">
                           {formatBDT(order.amount)}
                         </span>
@@ -232,6 +286,36 @@ export default function BuyerOrdersPage() {
                           <CheckCircle2 className="h-3.5 w-3.5" />
                         )}
                         Confirm Delivery
+                      </button>
+                    )}
+
+                    {isDelivered && !existingReview && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setReviewModal({ mode: "create", order })
+                        }
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+                      >
+                        <Star className="h-3.5 w-3.5" />
+                        Add Review
+                      </button>
+                    )}
+
+                    {isDelivered && existingReview && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setReviewModal({
+                            mode: "edit",
+                            order,
+                            review: existingReview,
+                          })
+                        }
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        Edit Review
                       </button>
                     )}
 
@@ -264,6 +348,55 @@ export default function BuyerOrdersPage() {
           </div>
         )}
       </div>
+
+      {meta && meta.totalPages > 1 ? (
+        <div className="flex items-center justify-between border-t border-border pt-4">
+          <p className="text-xs text-muted-foreground">
+            Page {meta.page} of {meta.totalPages} ({meta.total} orders)
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={page <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="inline-flex h-8 items-center rounded-lg border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-primary hover:text-primary disabled:opacity-50"
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              disabled={page >= meta.totalPages}
+              onClick={() => setPage((p) => p + 1)}
+              className="inline-flex h-8 items-center rounded-lg border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-primary hover:text-primary disabled:opacity-50"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {reviewModal ? (
+        <ReviewDialog
+          key={
+            reviewModal.mode === "edit"
+              ? `edit-${reviewModal.review.id}`
+              : `create-${reviewModal.order.id}`
+          }
+          open
+          onClose={() => setReviewModal(null)}
+          mode={reviewModal.mode}
+          orderId={reviewModal.order.id}
+          initialReview={
+            reviewModal.mode === "edit" ? reviewModal.review : undefined
+          }
+          listingTitle={reviewModal.order.listingSnapshot.title}
+          sellerName={
+            reviewModal.order.seller?.businessName ||
+            reviewModal.order.seller?.name ||
+            undefined
+          }
+        />
+      ) : null}
     </div>
   );
 }

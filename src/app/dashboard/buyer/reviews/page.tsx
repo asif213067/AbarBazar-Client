@@ -1,15 +1,19 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertCircle, Loader2, Star, Trash2 } from "lucide-react";
+import { AlertCircle, Loader2, Pencil, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { ReviewDialog } from "@/components/dashboard/buyer/ReviewDialog";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { deleteMyReview, fetchMyReviews } from "@/lib/buyer-api";
+import type { ReviewItem } from "@/types/marketplace";
 
 export default function BuyerReviewsPage() {
   const { user } = useCurrentUser();
   const queryClient = useQueryClient();
+  const [editingReview, setEditingReview] = useState<ReviewItem | null>(null);
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["buyer-reviews", user?.id],
@@ -23,6 +27,12 @@ export default function BuyerReviewsPage() {
       toast.success("Review deleted.");
       void queryClient.invalidateQueries({
         queryKey: ["buyer-reviews", user?.id],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ["buyer-orders", user?.id],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ["seller-reviews"],
       });
     },
     onError: (err) => {
@@ -104,7 +114,7 @@ export default function BuyerReviewsPage() {
                           key={i}
                           className={`h-4 w-4 ${
                             i < review.rating
-                              ? "fill-warning text-warning"
+                              ? "fill-amber-400 text-amber-400"
                               : "text-border"
                           }`}
                         />
@@ -119,13 +129,22 @@ export default function BuyerReviewsPage() {
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Link
                       href={`/listings/${review.listingId}`}
                       className="inline-flex h-8 items-center rounded-lg border border-border bg-surface-low px-3 text-xs font-medium text-foreground hover:border-primary hover:text-primary"
                     >
                       View Listing
                     </Link>
+                    <button
+                      type="button"
+                      onClick={() => setEditingReview(review)}
+                      aria-label="Edit review"
+                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground hover:border-primary hover:text-primary"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                      Edit
+                    </button>
                     <button
                       type="button"
                       disabled={isDeleting}
@@ -150,6 +169,16 @@ export default function BuyerReviewsPage() {
           })}
         </div>
       )}
+
+      {editingReview ? (
+        <ReviewDialog
+          key={`edit-review-${editingReview.id}`}
+          open
+          onClose={() => setEditingReview(null)}
+          mode="edit"
+          initialReview={editingReview}
+        />
+      ) : null}
     </div>
   );
 }

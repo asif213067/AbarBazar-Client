@@ -7,7 +7,7 @@ import type {
   UpdateProfilePayload,
 } from "@/types/buyer";
 import type { SessionUserProfile } from "@/types/auth";
-import type { ApiResponse, ReviewsResponse } from "@/types/marketplace";
+import type { ApiResponse, ReviewItem, ReviewsResponse } from "@/types/marketplace";
 
 const base = () => getServerBaseUrl();
 
@@ -125,6 +125,58 @@ export async function fetchMyReviews(
     summary: json.data?.summary ?? { averageRating: 0, totalReviews: 0 },
     meta: json.meta ?? { page, limit, total: 0, totalPages: 0 },
   };
+}
+
+export async function createReview(payload: {
+  orderId: string;
+  rating: number;
+  comment: string;
+}): Promise<ReviewItem> {
+  const res = await fetch(`${base()}/api/v1/reviews`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const json = (await res.json().catch(() => ({}))) as Partial<
+    ApiResponse<ReviewItem>
+  >;
+
+  if (!res.ok || !json.data) {
+    throw new ApiRequestError(
+      res.status,
+      json.message || "Could not submit review."
+    );
+  }
+
+  return json.data;
+}
+
+export async function updateMyReview(
+  reviewId: string,
+  payload: { rating?: number; comment?: string }
+): Promise<ReviewItem> {
+  const res = await fetch(
+    `${base()}/api/v1/reviews/${encodeURIComponent(reviewId)}`,
+    {
+      method: "PATCH",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }
+  );
+  const json = (await res.json().catch(() => ({}))) as Partial<
+    ApiResponse<ReviewItem>
+  >;
+
+  if (!res.ok || !json.data) {
+    throw new ApiRequestError(
+      res.status,
+      json.message || "Could not update review."
+    );
+  }
+
+  return json.data;
 }
 
 export async function deleteMyReview(reviewId: string): Promise<void> {

@@ -1,13 +1,38 @@
+export type ListingSortOption =
+  | "newest"
+  | "price_asc"
+  | "price_desc"
+  | "most_viewed";
+
+export interface PaginationMeta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface ListingsQueryParams {
+  search?: string;
+  category?: string;
+  minPrice?: string;
+  maxPrice?: string;
+  condition?: ListingCondition;
+  location?: string;
+  sort?: ListingSortOption;
+  page?: number;
+  limit?: number;
+}
+
+export interface PaginatedListingsResponse {
+  listings: Listing[];
+  meta: PaginationMeta;
+}
+
 export interface ApiResponse<T> {
   success: boolean;
   message: string;
   data: T;
-  meta?: {
-    page: number;
-    limit: number;
-    total: number;
-    totalPages: number;
-  };
+  meta?: PaginationMeta;
 }
 
 export interface Category {

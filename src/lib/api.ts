@@ -1,4 +1,10 @@
-import type { ApiResponse, Category, Listing } from "@/types/marketplace";
+import type {
+  ApiResponse,
+  Category,
+  Listing,
+  ListingsQueryParams,
+  PaginatedListingsResponse,
+} from "@/types/marketplace";
 
 const SERVER_BASE_URL = (
   process.env.NEXT_PUBLIC_SERVER_BASE_URL || "http://localhost:5000"
@@ -53,4 +59,47 @@ export async function fetchApprovedListings(limit = 8): Promise<Listing[]> {
   } catch {
     return [];
   }
+}
+
+export async function fetchCategoriesStrict(): Promise<Category[]> {
+  const res = await fetch(`${SERVER_BASE_URL}/api/v1/categories`, {
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    throw new Error("Failed to load categories");
+  }
+  const json = (await res.json()) as ApiResponse<Category[]>;
+  return Array.isArray(json.data) ? json.data : [];
+}
+
+export async function fetchListings(
+  params: ListingsQueryParams
+): Promise<PaginatedListingsResponse> {
+  const url = new URL(`${SERVER_BASE_URL}/api/v1/listings`);
+
+  if (params.search) url.searchParams.set("search", params.search);
+  if (params.category) url.searchParams.set("category", params.category);
+  if (params.minPrice) url.searchParams.set("minPrice", params.minPrice);
+  if (params.maxPrice) url.searchParams.set("maxPrice", params.maxPrice);
+  if (params.condition) url.searchParams.set("condition", params.condition);
+  if (params.location) url.searchParams.set("location", params.location);
+  if (params.sort) url.searchParams.set("sort", params.sort);
+  url.searchParams.set("page", String(params.page ?? 1));
+  url.searchParams.set("limit", String(params.limit ?? 12));
+
+  const res = await fetch(url.toString(), { cache: "no-store" });
+  if (!res.ok) {
+    throw new Error("Failed to load listings");
+  }
+
+  const json = (await res.json()) as ApiResponse<Listing[]>;
+  return {
+    listings: Array.isArray(json.data) ? json.data : [],
+    meta: json.meta ?? {
+      page: params.page ?? 1,
+      limit: params.limit ?? 12,
+      total: 0,
+      totalPages: 0,
+    },
+  };
 }

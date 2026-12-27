@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Alata, Instrument_Sans, Spline_Sans_Mono } from "next/font/google";
 import { Toaster } from "sonner";
+import { QueryProvider } from "@/components/providers/QueryProvider";
 import "./globals.css";
 
 const alata = Alata({
@@ -38,8 +39,10 @@ export default function RootLayout({
       className={`${alata.variable} ${instrumentSans.variable} ${splineSansMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-background text-foreground font-sans overflow-x-hidden">
-        {children}
-        <Toaster richColors position="top-right" />
+        <QueryProvider>
+          {children}
+          <Toaster richColors position="top-right" />
+        </QueryProvider>
       </body>
     </html>
   );

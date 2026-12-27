@@ -4,6 +4,7 @@ import type {
   Listing,
   ListingsQueryParams,
   PaginatedListingsResponse,
+  ReviewsResponse,
 } from "@/types/marketplace";
 
 const SERVER_BASE_URL = (
@@ -102,4 +103,60 @@ export async function fetchListings(
       totalPages: 0,
     },
   };
+}
+
+export async function fetchListingById(
+  id: string
+): Promise<{ listing: Listing | null; notFound: boolean }> {
+  const res = await fetch(
+    `${SERVER_BASE_URL}/api/v1/listings/${encodeURIComponent(id)}`,
+    { cache: "no-store" }
+  );
+
+  if (res.status === 404 || res.status === 400) {
+    return { listing: null, notFound: true };
+  }
+
+  if (!res.ok) {
+    throw new Error("Failed to load listing details");
+  }
+
+  const json = (await res.json()) as ApiResponse<Listing>;
+  return { listing: json.data ?? null, notFound: !json.data };
+}
+
+export async function fetchSellerReviews(
+  sellerId: string,
+  limit = 6
+): Promise<ReviewsResponse> {
+  try {
+    const res = await fetch(
+      `${SERVER_BASE_URL}/api/v1/reviews/seller/${encodeURIComponent(sellerId)}?page=1&limit=${limit}`,
+      { cache: "no-store" }
+    );
+    if (!res.ok) {
+      return {
+        reviews: [],
+        summary: { averageRating: 0, totalReviews: 0 },
+        meta: { page: 1, limit, total: 0, totalPages: 0 },
+      };
+    }
+
+    const json = (await res.json()) as ApiResponse<{
+      reviews: ReviewsResponse["reviews"];
+      summary: ReviewsResponse["summary"];
+    }>;
+
+    return {
+      reviews: json.data?.reviews ?? [],
+      summary: json.data?.summary ?? { averageRating: 0, totalReviews: 0 },
+      meta: json.meta ?? { page: 1, limit, total: 0, totalPages: 0 },
+    };
+  } catch {
+    return {
+      reviews: [],
+      summary: { averageRating: 0, totalReviews: 0 },
+      meta: { page: 1, limit, total: 0, totalPages: 0 },
+    };
+  }
 }

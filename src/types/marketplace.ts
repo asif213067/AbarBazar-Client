@@ -35,6 +35,34 @@ export interface ApiResponse<T> {
   meta?: PaginationMeta;
 }
 
+export interface ReviewItem {
+  id: string;
+  orderId: string;
+  reviewerId: string;
+  sellerId: string;
+  listingId: string;
+  rating: number;
+  comment: string;
+  reviewer: {
+    id: string;
+    name: string;
+    profileImage: string | null;
+  } | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RatingSummary {
+  averageRating: number;
+  totalReviews: number;
+}
+
+export interface ReviewsResponse {
+  reviews: ReviewItem[];
+  summary: RatingSummary;
+  meta: PaginationMeta;
+}
+
 export interface Category {
   id: string;
   name: string;

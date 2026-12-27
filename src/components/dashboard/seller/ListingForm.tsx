@@ -22,7 +22,7 @@ import { fetchCategoriesStrict } from "@/lib/api";
 import {
   createSellerListing,
   updateSellerListing,
-  uploadImageToImageKit,
+  uploadImageToImgBB,
 } from "@/lib/seller-api";
 import type { Listing, ListingImage } from "@/types/marketplace";
 
@@ -111,11 +111,11 @@ export function ListingForm({ mode, existingListing }: ListingFormProps) {
           toast.error(`${file.name} is not a valid image file.`);
           continue;
         }
-        if (file.size > 5 * 1024 * 1024) {
-          toast.error(`${file.name} exceeds the 5MB limit.`);
+        if (file.size > 32 * 1024 * 1024) {
+          toast.error(`${file.name} exceeds the 32MB limit.`);
           continue;
         }
-        const result = await uploadImageToImageKit(file);
+        const result = await uploadImageToImgBB(file);
         uploaded.push(result);
       }
 
@@ -129,7 +129,7 @@ export function ListingForm({ mode, existingListing }: ListingFormProps) {
       toast.error(
         err instanceof Error
           ? err.message
-          : "ImageKit upload failed. You can also paste an image URL below."
+          : "Image upload failed. You can also paste an image URL below."
       );
     } finally {
       setUploadingImage(false);
@@ -376,7 +376,7 @@ export function ListingForm({ mode, existingListing }: ListingFormProps) {
                 <span className="text-destructive">*</span>
               </label>
               <p className="text-[11px] text-muted-foreground">
-                Upload via ImageKit or add a valid image URL (1–8 images).
+                Upload from your device (up to 32MB) or add a valid image URL (1–8 images).
               </p>
             </div>
 

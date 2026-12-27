@@ -234,6 +234,23 @@ export async function uploadImageToImageKit(
 ): Promise<ListingImage> {
   const authParams = await fetchImageKitUploadAuth();
 
+  if (
+    !authParams.publicKey ||
+    !authParams.signature ||
+    !authParams.token ||
+    !Number.isFinite(authParams.expire)
+  ) {
+    throw new Error(
+      "ImageKit upload authentication parameters are incomplete. Please check server configuration."
+    );
+  }
+
+  if (authParams.expire <= Math.floor(Date.now() / 1000)) {
+    throw new Error(
+      "ImageKit upload token has expired. Please try uploading again."
+    );
+  }
+
   const formData = new FormData();
   formData.append("file", file);
   formData.append("fileName", file.name);
@@ -241,30 +258,78 @@ export async function uploadImageToImageKit(
   formData.append("signature", authParams.signature);
   formData.append("expire", String(authParams.expire));
   formData.append("token", authParams.token);
+  formData.append("useUniqueFileName", "true");
   formData.append("folder", "/abarbazar/listings");
 
   const uploadRes = await fetch(
     "https://upload.imagekit.io/api/v1/files/upload",
     {
       method: "POST",
+      headers: {
+        Accept: "application/json",
+      },
       body: formData,
     }
   );
 
-  const uploadJson = (await uploadRes.json().catch(() => ({}))) as {
+  const rawText = await uploadRes.text().catch(() => "");
+  let uploadJson: {
     url?: string;
     fileId?: string;
     message?: string;
-  };
+    help?: string;
+  } = {};
+
+  if (rawText) {
+    try {
+      uploadJson = JSON.parse(rawText) as typeof uploadJson;
+    } catch {
+      uploadJson = {};
+    }
+  }
 
   if (!uploadRes.ok || !uploadJson.url) {
+    if (uploadRes.status === 403 && !uploadJson.message) {
+      throw new Error(
+        "ImageKit rejected the upload (HTTP 403 Forbidden). Please verify your ImageKit account credentials and client-side upload settings, or paste an image URL instead."
+      );
+    }
+
     throw new Error(
-      uploadJson.message || "Failed to upload image to ImageKit."
+      uploadJson.message ||
+        `Failed to upload image to ImageKit (HTTP ${uploadRes.status}).`
     );
   }
 
   return {
     url: uploadJson.url,
     fileId: uploadJson.fileId ?? null,
+  };
+}
+
+export async function uploadImageToImgBB(file: File): Promise<ListingImage> {
+  const formData = new FormData();
+  formData.append("image", file, file.name);
+
+  const res = await fetch(`${base()}/api/v1/media/upload`, {
+    method: "POST",
+    credentials: "include",
+    body: formData,
+  });
+
+  const json = (await res.json().catch(() => ({}))) as Partial<
+    ApiResponse<ListingImage>
+  >;
+
+  if (!res.ok || !json.data?.url) {
+    throw new ApiRequestError(
+      res.status,
+      json.message || "Failed to upload image."
+    );
+  }
+
+  return {
+    url: json.data.url,
+    fileId: json.data.fileId ?? null,
   };
 }

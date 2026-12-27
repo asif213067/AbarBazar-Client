@@ -4,7 +4,22 @@ import { useState, type FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Menu, Search, X } from "lucide-react";
+import {
+  Clock,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  RotateCcw,
+  Search,
+  ShieldCheck,
+  Store,
+  X,
+} from "lucide-react";
+import { toast } from "sonner";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { authClient } from "@/lib/auth";
+import { getDashboardLinks, getRoleLabel } from "@/types/auth";
+import { UserAvatar, UserMenu } from "./UserMenu";
 
 const NAV_LINKS = [
   { href: "/", label: "Home" },
@@ -24,6 +39,7 @@ function isNavLinkActive(pathname: string, href: string): boolean {
 export function SiteHeader() {
   const pathname = usePathname();
   const router = useRouter();
+  const { user, isAuthenticated, isPending } = useCurrentUser();
   const [searchQuery, setSearchQuery] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -35,6 +51,18 @@ export function SiteHeader() {
       router.push(`/listings?search=${encodeURIComponent(trimmed)}`);
     } else {
       router.push("/listings");
+    }
+  };
+
+  const handleMobileLogout = async () => {
+    try {
+      await authClient.signOut();
+      setMobileMenuOpen(false);
+      toast.success("You have been logged out.");
+      router.push("/");
+      router.refresh();
+    } catch {
+      toast.error("Could not log out. Please try again.");
     }
   };
 
@@ -81,7 +109,7 @@ export function SiteHeader() {
           })}
         </nav>
 
-        {/* Desktop Search + Auth Buttons */}
+        {/* Desktop Search + Auth State */}
         <div className="hidden items-center gap-3 md:flex">
           <form onSubmit={handleSearch} className="relative">
             <input
@@ -101,19 +129,30 @@ export function SiteHeader() {
             </button>
           </form>
 
-          <Link
-            href="/login"
-            className="inline-flex h-9 items-center justify-center rounded-lg border border-border bg-card px-4 text-sm font-semibold text-foreground transition-colors duration-150 hover:bg-surface-low"
-          >
-            Login
-          </Link>
+          {isPending ? (
+            <span
+              aria-hidden="true"
+              className="h-9 w-9 animate-pulse rounded-full bg-surface-container"
+            />
+          ) : isAuthenticated && user ? (
+            <UserMenu user={user} />
+          ) : (
+            <>
+              <Link
+                href="/login"
+                className="inline-flex h-9 items-center justify-center rounded-lg border border-border bg-card px-4 text-sm font-semibold text-foreground transition-colors duration-150 hover:bg-surface-low"
+              >
+                Login
+              </Link>
 
-          <Link
-            href="/register"
-            className="inline-flex h-9 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
-          >
-            Create Account
-          </Link>
+              <Link
+                href="/register"
+                className="inline-flex h-9 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
+              >
+                Create Account
+              </Link>
+            </>
+          )}
         </div>
 
         {/* Mobile Menu Toggle */}
@@ -173,22 +212,91 @@ export function SiteHeader() {
             })}
           </nav>
 
-          <div className="mt-4 flex gap-2.5">
-            <Link
-              href="/login"
-              onClick={() => setMobileMenuOpen(false)}
-              className="inline-flex h-10 flex-1 items-center justify-center rounded-lg border border-border bg-card text-sm font-semibold text-foreground"
-            >
-              Login
-            </Link>
-            <Link
-              href="/register"
-              onClick={() => setMobileMenuOpen(false)}
-              className="inline-flex h-10 flex-1 items-center justify-center rounded-lg bg-primary text-sm font-semibold text-primary-foreground"
-            >
-              Create Account
-            </Link>
-          </div>
+          {isPending ? (
+            <div className="mt-4 h-12 animate-pulse rounded-lg bg-surface-container" />
+          ) : isAuthenticated && user ? (
+            <div className="mt-4 space-y-2 border-t border-border pt-4">
+              <div className="flex items-center gap-3 px-1">
+                <UserAvatar user={user} size="md" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-foreground">
+                    {user.name || "AbarBazar User"}
+                  </p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {user.email} · {getRoleLabel(user)}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1 pt-1">
+                {getDashboardLinks(user).map((item) => (
+                  <Link
+                    key={item.key}
+                    href={item.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-foreground hover:bg-surface-low hover:text-primary"
+                  >
+                    {item.key === "admin" ? (
+                      <ShieldCheck className="h-4 w-4 text-primary" />
+                    ) : item.key === "seller" ? (
+                      <Store className="h-4 w-4 text-primary" />
+                    ) : (
+                      <LayoutDashboard className="h-4 w-4 text-primary" />
+                    )}
+                    <span>{item.label}</span>
+                  </Link>
+                ))}
+
+                {user.role !== "admin" && user.sellerStatus === "pending" && (
+                  <Link
+                    href="/dashboard/buyer/become-seller"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-surface-low"
+                  >
+                    <Clock className="h-4 w-4 text-warning" />
+                    <span>Seller Status: Pending</span>
+                  </Link>
+                )}
+
+                {user.role !== "admin" && user.sellerStatus === "rejected" && (
+                  <Link
+                    href="/dashboard/buyer/become-seller"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-foreground hover:bg-surface-low hover:text-primary"
+                  >
+                    <RotateCcw className="h-4 w-4 text-primary" />
+                    <span>Reapply as Seller</span>
+                  </Link>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleMobileLogout}
+                  className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-destructive hover:bg-destructive/10"
+                >
+                  <LogOut className="h-4 w-4" />
+                  <span>Logout</span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="mt-4 flex gap-2.5">
+              <Link
+                href="/login"
+                onClick={() => setMobileMenuOpen(false)}
+                className="inline-flex h-10 flex-1 items-center justify-center rounded-lg border border-border bg-card text-sm font-semibold text-foreground"
+              >
+                Login
+              </Link>
+              <Link
+                href="/register"
+                onClick={() => setMobileMenuOpen(false)}
+                className="inline-flex h-10 flex-1 items-center justify-center rounded-lg bg-primary text-sm font-semibold text-primary-foreground"
+              >
+                Create Account
+              </Link>
+            </div>
+          )}
         </div>
       )}
     </header>

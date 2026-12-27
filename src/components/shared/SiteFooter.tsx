@@ -16,7 +16,7 @@ const NAVIGATION_LINKS = [
 
 const MARKETPLACE_LINKS = [
   { href: "/register?role=seller", label: "Become a Seller" },
-  { href: "/assistant", label: "Bechedaw Assistant" },
+  { href: "/assistant", label: "AbarBazer Assistant" },
   { href: "/safety", label: "Safety Guidelines" },
   { href: "/help", label: "Help Center" },
 ];

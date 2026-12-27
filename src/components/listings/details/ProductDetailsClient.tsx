@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import {
   Calendar,
   Eye,
-  Heart,
   MapPin,
   ShieldCheck,
   ShoppingBag,
@@ -14,9 +13,9 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { ProductCard } from "@/components/shared/ProductCard";
+import { WishlistButton } from "@/components/shared/WishlistButton";
 import { Button } from "@/components/ui/button";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
-import { getServerBaseUrl } from "@/lib/api";
 import {
   formatBDT,
   formatConditionLabel,
@@ -47,8 +46,6 @@ export function ProductDetailsClient({
 }: ProductDetailsClientProps) {
   const router = useRouter();
   const { user, isAuthenticated } = useCurrentUser();
-  const [wishlisted, setWishlisted] = useState(false);
-  const [wishlistPending, setWishlistPending] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
 
   const isAvailable =
@@ -64,48 +61,6 @@ export function ProductDetailsClient({
     month: "short",
     year: "numeric",
   });
-
-  const handleToggleWishlist = async () => {
-    if (wishlistPending) return;
-    setWishlistPending(true);
-
-    try {
-      const method = wishlisted ? "DELETE" : "POST";
-      const res = await fetch(
-        `${getServerBaseUrl()}/api/v1/wishlist/${listing.id}`,
-        {
-          method,
-          credentials: "include",
-        }
-      );
-
-      if (res.status === 401) {
-        toast.info("Please log in to save items to your wishlist.");
-        router.push("/login");
-        return;
-      }
-
-      if (res.status === 409 && !wishlisted) {
-        setWishlisted(true);
-        toast.info("Already in your wishlist.");
-        return;
-      }
-
-      if (!res.ok) {
-        toast.error("Could not update wishlist. Please try again.");
-        return;
-      }
-
-      setWishlisted(!wishlisted);
-      toast.success(
-        wishlisted ? "Removed from wishlist." : "Added to wishlist!"
-      );
-    } catch {
-      toast.error("Unable to reach the server right now.");
-    } finally {
-      setWishlistPending(false);
-    }
-  };
 
   const handleBuyNowClick = () => {
     if (!isAuthenticated) {
@@ -271,23 +226,11 @@ export function ProductDetailsClient({
                     ? "Your Listing"
                     : "Buy Now"}
               </Button>
-              <button
-                type="button"
-                onClick={handleToggleWishlist}
-                disabled={wishlistPending || isSold}
-                aria-label={
-                  wishlisted ? "Remove from wishlist" : "Add to wishlist"
-                }
-                className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border transition-colors duration-150 ${
-                  wishlisted
-                    ? "border-primary bg-primary-container text-primary"
-                    : "border-border bg-card text-foreground hover:border-primary hover:text-primary"
-                } disabled:opacity-50`}
-              >
-                <Heart
-                  className={`h-4 w-4 ${wishlisted ? "fill-current" : ""}`}
-                />
-              </button>
+              <WishlistButton
+                listingId={listing.id}
+                disabled={isSold}
+                size="md"
+              />
             </div>
           </div>
         </div>

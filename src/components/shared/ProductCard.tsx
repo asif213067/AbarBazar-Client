@@ -1,72 +1,23 @@
 "use client";
 
-import { useState, type MouseEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Heart, MapPin } from "lucide-react";
-import { toast } from "sonner";
+import { MapPin } from "lucide-react";
 import {
   formatBDT,
   formatConditionLabel,
   getConditionBadgeClasses,
 } from "@/lib/format";
-import { getServerBaseUrl } from "@/lib/api";
 import type { Listing } from "@/types/marketplace";
+import { WishlistButton } from "./WishlistButton";
 
 interface ProductCardProps {
   listing: Listing;
 }
 
 export function ProductCard({ listing }: ProductCardProps) {
-  const [wishlisted, setWishlisted] = useState(false);
-  const [pending, setPending] = useState(false);
-
-  const imageUrl =
-    listing.images[0]?.url || "/images/homepage-banner.png";
-
-  const handleToggleWishlist = async (e: MouseEvent<HTMLButtonElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-
-    if (pending) return;
-    setPending(true);
-
-    try {
-      const method = wishlisted ? "DELETE" : "POST";
-      const res = await fetch(
-        `${getServerBaseUrl()}/api/v1/wishlist/${listing.id}`,
-        {
-          method,
-          credentials: "include",
-        }
-      );
-
-      if (res.status === 401) {
-        toast.info("Please log in to save listings to your wishlist.");
-        return;
-      }
-
-      if (res.status === 409 && !wishlisted) {
-        setWishlisted(true);
-        toast.info("Already in your wishlist.");
-        return;
-      }
-
-      if (!res.ok) {
-        toast.error("Could not update wishlist. Please try again.");
-        return;
-      }
-
-      setWishlisted(!wishlisted);
-      toast.success(
-        wishlisted ? "Removed from wishlist." : "Added to wishlist!"
-      );
-    } catch {
-      toast.error("Unable to reach server right now.");
-    } finally {
-      setPending(false);
-    }
-  };
+  const imageUrl = listing.images[0]?.url || "/images/homepage-banner.png";
+  const isSold = listing.status === "sold";
 
   return (
     <Link
@@ -112,19 +63,11 @@ export function ProductCard({ listing }: ProductCardProps) {
         <span className="font-mono text-sm font-semibold tabular-nums text-foreground">
           {formatBDT(listing.price)}
         </span>
-        <button
-          type="button"
-          onClick={handleToggleWishlist}
-          disabled={pending}
-          aria-label={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
-          className={`inline-flex h-8 w-8 items-center justify-center rounded-full border transition-colors duration-150 ${
-            wishlisted
-              ? "border-primary bg-primary-container text-primary"
-              : "border-border bg-surface-low text-muted-foreground hover:border-primary hover:text-primary"
-          }`}
-        >
-          <Heart className={`h-3.5 w-3.5 ${wishlisted ? "fill-current" : ""}`} />
-        </button>
+        <WishlistButton
+          listingId={listing.id}
+          disabled={isSold}
+          stopLinkPropagation
+        />
       </div>
     </Link>
   );

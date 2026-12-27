@@ -5,6 +5,7 @@ import type {
   ListingsQueryParams,
   PaginatedListingsResponse,
   ReviewsResponse,
+  WishlistItem,
 } from "@/types/marketplace";
 
 const SERVER_BASE_URL = (
@@ -159,4 +160,90 @@ export async function fetchSellerReviews(
       meta: { page: 1, limit, total: 0, totalPages: 0 },
     };
   }
+}
+
+export class ApiRequestError extends Error {
+  public readonly status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = "ApiRequestError";
+    this.status = status;
+  }
+}
+
+export async function fetchWishlist(): Promise<WishlistItem[]> {
+  const res = await fetch(`${SERVER_BASE_URL}/api/v1/wishlist`, {
+    credentials: "include",
+    cache: "no-store",
+  });
+
+  if (res.status === 401) {
+    return [];
+  }
+
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new ApiRequestError(
+      res.status,
+      text || "Failed to load wishlist"
+    );
+  }
+
+  const json = (await res.json()) as ApiResponse<WishlistItem[]>;
+  return Array.isArray(json.data) ? json.data : [];
+}
+
+export async function addWishlistItem(
+  listingId: string
+): Promise<WishlistItem> {
+  const res = await fetch(
+    `${SERVER_BASE_URL}/api/v1/wishlist/${encodeURIComponent(listingId)}`,
+    {
+      method: "POST",
+      credentials: "include",
+    }
+  );
+
+  const json = (await res.json().catch(() => ({}))) as Partial<
+    ApiResponse<WishlistItem>
+  >;
+
+  if (!res.ok) {
+    throw new ApiRequestError(
+      res.status,
+      json.message || "Could not add listing to wishlist."
+    );
+  }
+
+  if (!json.data) {
+    throw new ApiRequestError(500, "Unexpected response from wishlist API.");
+  }
+
+  return json.data;
+}
+
+export async function removeWishlistItem(
+  listingId: string
+): Promise<{ listingId: string }> {
+  const res = await fetch(
+    `${SERVER_BASE_URL}/api/v1/wishlist/${encodeURIComponent(listingId)}`,
+    {
+      method: "DELETE",
+      credentials: "include",
+    }
+  );
+
+  const json = (await res.json().catch(() => ({}))) as Partial<
+    ApiResponse<{ listingId: string }>
+  >;
+
+  if (!res.ok) {
+    throw new ApiRequestError(
+      res.status,
+      json.message || "Could not remove listing from wishlist."
+    );
+  }
+
+  return { listingId: json.data?.listingId ?? listingId };
 }

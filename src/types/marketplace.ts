@@ -63,6 +63,37 @@ export interface ReviewsResponse {
   meta: PaginationMeta;
 }
 
+export interface WishlistItem {
+  id: string;
+  userId: string;
+  listingId: string;
+  isAvailable: boolean;
+  isDeleted: boolean;
+  listing: {
+    id: string;
+    title: string;
+    price: number;
+    images: ListingImage[];
+    condition: ListingCondition;
+    location: string;
+    status: ListingStatus;
+    isFeatured: boolean;
+    isAvailable: boolean;
+    category: {
+      id: string;
+      name: string;
+      slug: string;
+    } | null;
+    seller: {
+      id: string;
+      name: string;
+      businessName: string | null;
+      profileImage: string | null;
+    } | null;
+  } | null;
+  createdAt: string;
+}
+
 export interface Category {
   id: string;
   name: string;

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, type ChangeEvent } from "react";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -16,6 +15,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
+import { MarketplaceImage } from "@/components/shared/MarketplaceImage";
 import { Button } from "@/components/ui/button";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { fetchCategoriesStrict } from "@/lib/api";
@@ -424,7 +424,7 @@ export function ListingForm({ mode, existingListing }: ListingFormProps) {
                   key={`${img.url}-${idx}`}
                   className="group relative aspect-[4/3] overflow-hidden rounded-xl border border-border bg-surface-low"
                 >
-                  <Image
+                  <MarketplaceImage
                     src={img.url}
                     alt={`Listing preview ${idx + 1}`}
                     fill

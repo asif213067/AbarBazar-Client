@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { MapPin } from "lucide-react";
+import { MarketplaceImage } from "@/components/shared/MarketplaceImage";
 import {
   formatBDT,
   formatConditionLabel,
@@ -26,7 +26,7 @@ export function ProductCard({ listing }: ProductCardProps) {
     >
       {/* Thumbnail */}
       <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-surface-low">
-        <Image
+        <MarketplaceImage
           src={imageUrl}
           alt={listing.title}
           fill

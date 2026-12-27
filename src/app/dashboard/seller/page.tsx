@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -20,6 +19,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { MarketplaceImage } from "@/components/shared/MarketplaceImage";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { formatBDT, formatConditionLabel, getConditionBadgeClasses } from "@/lib/format";
 import {
@@ -299,7 +299,7 @@ export default function SellerOverviewPage() {
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-3">
                           <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-surface-low">
-                            <Image
+                            <MarketplaceImage
                               src={
                                 order.listingSnapshot.imageUrl ||
                                 "/images/homepage-banner.png"
@@ -391,7 +391,7 @@ export default function SellerOverviewPage() {
                 className="group flex flex-col overflow-hidden rounded-xl border border-border bg-card p-3 transition-colors hover:border-outline-variant"
               >
                 <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-surface-low">
-                  <Image
+                  <MarketplaceImage
                     src={
                       listing.images[0]?.url || "/images/homepage-banner.png"
                     }

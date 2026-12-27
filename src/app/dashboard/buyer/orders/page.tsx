@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -15,6 +14,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { ReviewDialog } from "@/components/dashboard/buyer/ReviewDialog";
+import { MarketplaceImage } from "@/components/shared/MarketplaceImage";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import {
   cancelMyOrder,
@@ -220,7 +220,7 @@ export default function BuyerOrdersPage() {
                 >
                   <div className="flex min-w-0 items-start gap-4">
                     <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-border bg-surface-low">
-                      <Image
+                      <MarketplaceImage
                         src={
                           order.listingSnapshot.imageUrl ||
                           "/images/homepage-banner.png"

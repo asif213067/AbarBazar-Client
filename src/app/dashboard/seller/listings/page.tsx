@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -14,6 +13,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
+import { MarketplaceImage } from "@/components/shared/MarketplaceImage";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { formatBDT, formatConditionLabel } from "@/lib/format";
 import {
@@ -177,7 +177,7 @@ export default function SellerListingsPage() {
                 >
                   <div className="flex min-w-0 items-start gap-4">
                     <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-border bg-surface-low">
-                      <Image
+                      <MarketplaceImage
                         src={
                           listing.images[0]?.url || "/images/homepage-banner.png"
                         }

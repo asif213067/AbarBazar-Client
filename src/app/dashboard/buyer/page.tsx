@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -10,6 +9,7 @@ import {
   Search,
   Truck,
 } from "lucide-react";
+import { MarketplaceImage } from "@/components/shared/MarketplaceImage";
 import { ProductCard } from "@/components/shared/ProductCard";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useWishlist } from "@/hooks/useWishlist";
@@ -194,7 +194,7 @@ export default function BuyerOverviewPage() {
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-3">
                           <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-surface-low">
-                            <Image
+                            <MarketplaceImage
                               src={
                                 order.listingSnapshot.imageUrl ||
                                 "/images/homepage-banner.png"

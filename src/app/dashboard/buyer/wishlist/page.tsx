@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { AlertCircle, Heart, MapPin } from "lucide-react";
+import { MarketplaceImage } from "@/components/shared/MarketplaceImage";
 import { WishlistButton } from "@/components/shared/WishlistButton";
 import { useWishlist } from "@/hooks/useWishlist";
 import {
@@ -95,7 +95,7 @@ export default function BuyerWishlistPage() {
               >
                 <Link href={`/listings/${listing.id}`} className="block">
                   <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-surface-low">
-                    <Image
+                    <MarketplaceImage
                       src={
                         listing.images[0]?.url || "/images/homepage-banner.png"
                       }

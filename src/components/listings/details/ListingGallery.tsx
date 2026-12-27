@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { MarketplaceImage } from "@/components/shared/MarketplaceImage";
 import type { ListingImage } from "@/types/marketplace";
 
 interface ListingGalleryProps {
@@ -37,7 +37,7 @@ export function ListingGallery({ title, images }: ListingGalleryProps) {
       {/* Main Image */}
       <div className="relative overflow-hidden rounded-2xl border border-border bg-card p-2">
         <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-surface-low">
-          <Image
+          <MarketplaceImage
             src={current.url}
             alt={`${title} — image ${activeIndex + 1}`}
             fill
@@ -88,7 +88,7 @@ export function ListingGallery({ title, images }: ListingGalleryProps) {
                 }`}
               >
                 <div className="relative h-full w-full overflow-hidden rounded-lg bg-surface-low">
-                  <Image
+                  <MarketplaceImage
                     src={img.url}
                     alt={`${title} thumbnail ${index + 1}`}
                     fill

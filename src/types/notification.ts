@@ -75,6 +75,11 @@ export function getNotificationHref(
         : "/listings";
 
     case "payment":
+      if (notification.relatedType === "refundRequest") {
+        if (dashboard === "admin") return "/dashboard/admin/refunds";
+        if (dashboard === "buyer") return "/dashboard/buyer/orders";
+        return "/dashboard/seller/orders";
+      }
       if (dashboard === "admin") return "/dashboard/admin/payments";
       if (dashboard === "seller") return "/dashboard/seller/orders";
       return "/dashboard/buyer/orders";

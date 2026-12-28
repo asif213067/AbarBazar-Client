@@ -9,10 +9,12 @@ import {
   Loader2,
   Package,
   Pencil,
+  RotateCcw,
   Star,
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
+import { RefundRequestDialog } from "@/components/dashboard/buyer/RefundRequestDialog";
 import { ReviewDialog } from "@/components/dashboard/buyer/ReviewDialog";
 import { MarketplaceImage } from "@/components/shared/MarketplaceImage";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
@@ -22,6 +24,7 @@ import {
   fetchMyOrders,
   fetchMyReviews,
 } from "@/lib/buyer-api";
+import { fetchMyRefundRequests } from "@/lib/refunds-api";
 import { formatBDT } from "@/lib/format";
 import {
   formatOrderStatusLabel,
@@ -31,6 +34,11 @@ import {
   type OrderStatus,
 } from "@/types/buyer";
 import type { ReviewItem } from "@/types/marketplace";
+import {
+  formatRefundStatusLabel,
+  getRefundStatusBadgeClasses,
+  type RefundRequestItem,
+} from "@/types/refund";
 
 const STATUS_TABS: Array<{ value: OrderStatus | "all"; label: string }> = [
   { value: "all", label: "All Orders" },
@@ -59,6 +67,7 @@ export default function BuyerOrdersPage() {
   const [statusFilter, setStatusFilter] = useState<OrderStatus | "all">("all");
   const [page, setPage] = useState(1);
   const [reviewModal, setReviewModal] = useState<ReviewModalState>(null);
+  const [refundOrder, setRefundOrder] = useState<BuyerOrder | null>(null);
 
   const queryKey = ["buyer-orders", user?.id, statusFilter, page];
 
@@ -86,6 +95,23 @@ export default function BuyerOrdersPage() {
     }
     return map;
   }, [myReviewsData?.reviews]);
+
+  const { data: myRefundsData } = useQuery({
+    queryKey: ["buyer-refunds", user?.id],
+    queryFn: () => fetchMyRefundRequests(1, 50),
+    enabled: Boolean(user?.id),
+  });
+
+  const refundsByOrderId = useMemo(() => {
+    const map = new Map<string, RefundRequestItem>();
+    for (const req of myRefundsData?.refundRequests ?? []) {
+      // List is newest-first; keep the most recent request per order.
+      if (!map.has(req.orderId)) {
+        map.set(req.orderId, req);
+      }
+    }
+    return map;
+  }, [myRefundsData?.refundRequests]);
 
   const invalidateOrders = () => {
     void queryClient.invalidateQueries({ queryKey: ["buyer-orders", user?.id] });
@@ -207,6 +233,15 @@ export default function BuyerOrdersPage() {
               const canConfirmDelivery = order.status === "shipped";
               const isDelivered = order.status === "delivered";
               const existingReview = reviewsByOrderId.get(order.id);
+              const latestRefund = refundsByOrderId.get(order.id);
+              const hasActiveRefund =
+                latestRefund?.status === "pending" ||
+                latestRefund?.status === "approved";
+              const canRequestRefund =
+                order.paymentStatus === "paid" &&
+                order.status !== "refunded" &&
+                order.status !== "cancelled" &&
+                !hasActiveRefund;
               const isActionPending =
                 (cancelMutation.isPending &&
                   cancelMutation.variables === order.id) ||
@@ -263,6 +298,15 @@ export default function BuyerOrdersPage() {
                           <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
                             <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
                             Reviewed ({existingReview.rating}/5)
+                          </span>
+                        ) : null}
+                        {latestRefund ? (
+                          <span
+                            title={latestRefund.adminNote ?? undefined}
+                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${getRefundStatusBadgeClasses(latestRefund.status)}`}
+                          >
+                            <RotateCcw className="h-3 w-3" />
+                            Refund {formatRefundStatusLabel(latestRefund.status)}
                           </span>
                         ) : null}
                         <span className="font-mono text-xs font-semibold tabular-nums text-foreground">
@@ -335,6 +379,17 @@ export default function BuyerOrdersPage() {
                       </button>
                     )}
 
+                    {canRequestRefund && (
+                      <button
+                        type="button"
+                        onClick={() => setRefundOrder(order)}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        Request Refund
+                      </button>
+                    )}
+
                     <Link
                       href={`/listings/${order.listingId}`}
                       className="inline-flex h-9 items-center justify-center rounded-lg border border-border bg-card px-3.5 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
@@ -395,6 +450,14 @@ export default function BuyerOrdersPage() {
             reviewModal.order.seller?.name ||
             undefined
           }
+        />
+      ) : null}
+      {refundOrder ? (
+        <RefundRequestDialog
+          key={`refund-${refundOrder.id}`}
+          open
+          order={refundOrder}
+          onClose={() => setRefundOrder(null)}
         />
       ) : null}
     </div>

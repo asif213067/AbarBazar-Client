@@ -13,6 +13,7 @@ import {
   LogOut,
   Menu,
   Package,
+  RotateCcw,
   ShieldAlert,
   ShieldCheck,
   Star,
@@ -60,6 +61,11 @@ const SIDEBAR_ITEMS = [
     href: "/dashboard/admin/payments",
     label: "Payment Management",
     icon: CreditCard,
+  },
+  {
+    href: "/dashboard/admin/refunds",
+    label: "Refund Requests",
+    icon: RotateCcw,
   },
   {
     href: "/dashboard/admin/reviews",

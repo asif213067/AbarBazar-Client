@@ -2,11 +2,6 @@
 
 
 
-
-
-\
-
-
 **AbarBazar** is a modern, full-stack community marketplace for buying and selling pre-owned products in Bangladesh. Built with Next.js, React, TypeScript, Tailwind CSS, and Better Auth, the platform connects buyers and sellers through a secure, user-friendly marketplace experience.
 
 With product discovery, seller management, secure checkout integrations, administrative moderation, notifications, and an AI-powered shopping assistant, AbarBazar makes giving good things another life easier.

@@ -13,6 +13,7 @@ import {
   Truck,
   User as UserIcon,
 } from "lucide-react";
+import { MarketplaceImage } from "@/components/shared/MarketplaceImage";
 import { Button } from "@/components/ui/button";
 import { fetchSellerOrders, shipSellerOrder } from "@/lib/seller-api";
 import { formatBDT } from "@/lib/format";
@@ -224,13 +225,14 @@ export default function SellerOrdersPage() {
               >
                 <div className="flex flex-col gap-4 border-b border-[#F1F5F9] pb-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex items-start gap-4">
-                    <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]">
+                    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]">
                       {order.listingSnapshot.imageUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
+                        <MarketplaceImage
                           src={order.listingSnapshot.imageUrl}
                           alt={order.listingSnapshot.title}
-                          className="h-full w-full object-cover"
+                          fill
+                          sizes="64px"
+                          className="object-cover"
                         />
                       ) : (
                         <div className="flex h-full w-full items-center justify-center text-[#94A3B8]">

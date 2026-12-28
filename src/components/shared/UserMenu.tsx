@@ -35,15 +35,17 @@ export function UserAvatar({
   size?: "sm" | "md";
 }) {
   const avatarUrl = user.profileImage || user.image;
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const initials = getUserInitials(user.name, user.email);
   const sizeClasses = size === "md" ? "h-10 w-10 text-sm" : "h-9 w-9 text-xs";
 
-  if (avatarUrl) {
+  if (avatarUrl && failedUrl !== avatarUrl) {
     return (
       /* eslint-disable-next-line @next/next/no-img-element */
       <img
         src={avatarUrl}
         alt={user.name || "User avatar"}
+        onError={() => setFailedUrl(avatarUrl)}
         className={`${sizeClasses} shrink-0 rounded-full border border-border object-cover`}
       />
     );

@@ -1,6 +1,11 @@
 # AbarBazar — Frontend
 
-
+[![Next.js](https://img.shields.io/badge/Next.js-16.4.6-black?style=flat&logo=next.js)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/React-19.3.0-61DAFB?style=flat&logo=react)](https://react.dev/)
+[![TanStack Query](https://img.shields.io/badge/TanStack_Query-5.108.3-FF4154?style=flat&logo=react-query)](https://tanstack.com/query)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4.3.3-38B2AC?style=flat&logo=tailwind-css)](https://tailwindcss.com/)
+[![Better Auth](https://img.shields.io/badge/Better_Auth-1.7.26-orange?style=flat)](https://www.better-auth.com/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-blue?style=flat&logo=typescript)](https://www.typescriptlang.org/)
 
 **AbarBazar** is a modern, full-stack community marketplace for buying and selling pre-owned products in Bangladesh. Built with Next.js, React, TypeScript, Tailwind CSS, and Better Auth, the platform connects buyers and sellers through a secure, user-friendly marketplace experience.
 

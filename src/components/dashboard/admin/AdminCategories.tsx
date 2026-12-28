@@ -20,6 +20,7 @@ import { toast } from "sonner";
 import { MarketplaceImage } from "@/components/shared/MarketplaceImage";
 import { Button } from "@/components/ui/button";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { ApiRequestError } from "@/lib/api";
 import {
   createAdminCategory,
   deleteAdminCategory,
@@ -151,19 +152,30 @@ export function AdminCategories() {
   const handleDelete = async () => {
     if (!deleteTarget) return;
     const category = deleteTarget;
-    await deleteMutation.mutateAsync(category.id);
-    await invalidateAdminQueries(queryClient, {
-      includePublicCategories: true,
-    });
-    toast.success(`Category "${category.name}" deleted.`);
-    setDeleteTarget(null);
+    try {
+      await deleteMutation.mutateAsync(category.id);
+      await invalidateAdminQueries(queryClient, {
+        includePublicCategories: true,
+      });
+      toast.success(`Category "${category.name}" deleted.`);
+      setDeleteTarget(null);
+    } catch (error) {
+      if (error instanceof ApiRequestError && error.status === 409) {
+        const message =
+          error.message ||
+          `Cannot delete "${category.name}" because it still has pending or approved/active listings. Deactivate it instead to hide it from the storefront.`;
+        toast.error(message);
+        throw new Error(message);
+      }
+      throw error;
+    }
   };
 
   return (
     <div className="space-y-6">
       <AdminPageHeader
         title="Category Management"
-        description="Create and organize the category catalog buyers browse. Inactive categories are hidden from public pages and seller listing forms, and categories still referenced by listings cannot be deleted."
+        description="Create and organize the category catalog buyers browse. Inactive categories are hidden from public pages and seller listing forms. Categories with pending or approved/active listings cannot be deleted, while categories with no listings or only rejected/sold listings can be removed safely."
         actions={
           <>
             <Button
@@ -444,7 +456,7 @@ export function AdminCategories() {
           open
           onClose={() => setDeleteTarget(null)}
           title="Delete category?"
-          description={`"${deleteTarget.name}" will be permanently deleted. This only succeeds if no listings reference the category; otherwise the backend returns an error and the category is kept.`}
+          description={`"${deleteTarget.name}" will be permanently deleted if it has no pending or approved/active listings. Historical rejected and sold listings are preserved without being deleted.`}
           confirmLabel="Delete Category"
           tone="destructive"
           onConfirm={handleDelete}

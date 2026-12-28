@@ -24,6 +24,7 @@ import {
   updateSellerListing,
   uploadImageToImgBB,
 } from "@/lib/seller-api";
+import type { CreateListingPayload } from "@/types/seller";
 import type { Listing, ListingImage } from "@/types/marketplace";
 
 const listingFormSchema = z.object({
@@ -58,9 +59,22 @@ type ListingFormValues = z.infer<typeof listingFormSchema>;
 interface ListingFormProps {
   mode: "create" | "edit";
   existingListing?: Listing;
+  onSubmitOverride?: (payload: CreateListingPayload) => Promise<void>;
+  onCancel?: () => void;
+  noticeMessage?: string;
+  submitLabel?: string;
+  variant?: "page" | "embedded";
 }
 
-export function ListingForm({ mode, existingListing }: ListingFormProps) {
+export function ListingForm({
+  mode,
+  existingListing,
+  onSubmitOverride,
+  onCancel,
+  noticeMessage,
+  submitLabel,
+  variant = "page",
+}: ListingFormProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { user } = useCurrentUser();
@@ -174,6 +188,11 @@ export function ListingForm({ mode, existingListing }: ListingFormProps) {
         images,
       };
 
+      if (onSubmitOverride) {
+        await onSubmitOverride(payload);
+        return;
+      }
+
       if (mode === "create") {
         const created = await createSellerListing(payload);
         toast.success(
@@ -206,23 +225,31 @@ export function ListingForm({ mode, existingListing }: ListingFormProps) {
     }
   };
 
+  const isEmbedded = variant === "embedded";
+
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className={isEmbedded ? "space-y-5" : "max-w-3xl space-y-6"}>
       <div className="flex items-start gap-2.5 rounded-xl border border-primary/25 bg-primary-container/30 px-4 py-3 text-xs text-foreground">
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
         <p className="leading-5">
-          {mode === "create"
-            ? "Newly submitted listings begin in Pending status and go live once approved by an AbarBazar admin."
-            : existingListing?.status === "rejected"
-              ? "Updating a rejected listing automatically resubmits it in Pending status for admin re-review."
-              : "Changes to your listing are saved directly to the marketplace."}
+          {noticeMessage
+            ? noticeMessage
+            : mode === "create"
+              ? "Newly submitted listings begin in Pending status and go live once approved by an AbarBazar admin."
+              : existingListing?.status === "rejected"
+                ? "Updating a rejected listing automatically resubmits it in Pending status for admin re-review."
+                : "Changes to your listing are saved directly to the marketplace."}
         </p>
       </div>
 
       <form
         onSubmit={handleSubmit(onSubmit)}
         noValidate
-        className="space-y-5 rounded-2xl border border-border bg-card p-6 sm:p-8"
+        className={
+          isEmbedded
+            ? "space-y-5"
+            : "space-y-5 rounded-2xl border border-border bg-card p-6 sm:p-8"
+        }
       >
         <div>
           <label
@@ -449,7 +476,13 @@ export function ListingForm({ mode, existingListing }: ListingFormProps) {
           <Button
             type="button"
             variant="outline"
-            onClick={() => router.push("/dashboard/seller/listings")}
+            onClick={() => {
+              if (onCancel) {
+                onCancel();
+              } else {
+                router.push("/dashboard/seller/listings");
+              }
+            }}
             className="h-11 rounded-lg border-border px-5"
           >
             Cancel
@@ -464,7 +497,8 @@ export function ListingForm({ mode, existingListing }: ListingFormProps) {
             ) : (
               <Save className="h-4 w-4" />
             )}
-            {mode === "create" ? "Submit Listing" : "Save Changes"}
+            {submitLabel ??
+              (mode === "create" ? "Submit Listing" : "Save Changes")}
           </Button>
         </div>
       </form>

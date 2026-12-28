@@ -6,7 +6,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import {
-  Bell,
   Heart,
   LayoutGrid,
   Loader2,
@@ -19,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { NotificationPopover } from "@/components/shared/NotificationPopover";
 import { UserAvatar } from "@/components/shared/UserMenu";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useWishlist } from "@/hooks/useWishlist";
@@ -36,6 +36,9 @@ const SIDEBAR_ITEMS = [
 ];
 
 function getPageTitle(pathname: string): string {
+  if (pathname.startsWith("/dashboard/buyer/notifications")) {
+    return "Notifications";
+  }
   const match = SIDEBAR_ITEMS.find((item) =>
     item.exact ? pathname === item.href : pathname.startsWith(item.href)
   );
@@ -234,13 +237,10 @@ export function BuyerDashboardShell({ children }: { children: ReactNode }) {
           </div>
 
           <div className="flex items-center gap-3">
-            <Link
-              href="/dashboard/buyer/orders"
-              aria-label="Order updates"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-surface-low text-muted-foreground transition-colors hover:border-primary hover:text-primary"
-            >
-              <Bell className="h-4 w-4" />
-            </Link>
+            <NotificationPopover
+              dashboard="buyer"
+              viewAllHref="/dashboard/buyer/notifications"
+            />
             <Link
               href="/dashboard/buyer/profile"
               className="flex items-center gap-2.5 rounded-full border border-border bg-surface-low py-1 pl-1 pr-3 transition-colors hover:border-primary"

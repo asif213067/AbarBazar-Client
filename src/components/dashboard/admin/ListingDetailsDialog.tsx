@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Eye,
   MapPin,
+  Pencil,
   Star,
   XCircle,
 } from "lucide-react";
@@ -29,12 +30,14 @@ const FALLBACK_IMAGE = "/images/homepage-banner.png";
 export function ListingDetailsDialog({
   listing,
   onClose,
+  onEdit,
   onApprove,
   onReject,
   onToggleFeatured,
 }: {
   listing: AdminListing | null;
   onClose: () => void;
+  onEdit: (listing: AdminListing) => void;
   onApprove: (listing: AdminListing) => void;
   onReject: (listing: AdminListing) => void;
   onToggleFeatured: (listing: AdminListing) => void;
@@ -45,6 +48,7 @@ export function ListingDetailsDialog({
       key={listing.id}
       listing={listing}
       onClose={onClose}
+      onEdit={onEdit}
       onApprove={onApprove}
       onReject={onReject}
       onToggleFeatured={onToggleFeatured}
@@ -55,12 +59,14 @@ export function ListingDetailsDialog({
 function ListingDetailsContent({
   listing,
   onClose,
+  onEdit,
   onApprove,
   onReject,
   onToggleFeatured,
 }: {
   listing: AdminListing;
   onClose: () => void;
+  onEdit: (listing: AdminListing) => void;
   onApprove: (listing: AdminListing) => void;
   onReject: (listing: AdminListing) => void;
   onToggleFeatured: (listing: AdminListing) => void;
@@ -68,72 +74,17 @@ function ListingDetailsContent({
   const [activeImage, setActiveImage] = useState(0);
   const images = listing.images ?? [];
   const activeImageUrl = images[activeImage]?.url || FALLBACK_IMAGE;
+  const isSold = listing.status === "sold";
   const isPending = listing.status === "pending";
-  const canFeature =
-    (listing.status === "approved" || listing.status === "active") &&
-    !listing.isFeatured;
-  const canUnfeature = listing.isFeatured;
+  const isApproved =
+    listing.status === "approved" || listing.status === "active";
+  const isRejected = listing.status === "rejected";
+  const canApprove = isPending || isRejected;
+  const canReject = isPending || isApproved;
+  const canToggleFeatured = !isSold && (isApproved || listing.isFeatured);
 
-  const footer =
-    isPending || canFeature || canUnfeature ? (
-      <>
-        {isPending ? (
-          <>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onClose}
-              className="h-10 px-4 text-sm"
-            >
-              Close
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              onClick={() => onReject(listing)}
-              className="h-10 gap-1.5 px-4 text-sm font-semibold"
-            >
-              <XCircle className="h-4 w-4" />
-              Reject Listing
-            </Button>
-            <Button
-              type="button"
-              onClick={() => onApprove(listing)}
-              className="h-10 gap-1.5 px-4 text-sm font-semibold"
-            >
-              <CheckCircle2 className="h-4 w-4" />
-              Approve Listing
-            </Button>
-          </>
-        ) : (
-          <>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onClose}
-              className="h-10 px-4 text-sm"
-            >
-              Close
-            </Button>
-            {canUnfeature || canFeature ? (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => onToggleFeatured(listing)}
-                className="h-10 gap-1.5 border-tertiary/40 px-4 text-sm font-semibold text-tertiary hover:bg-tertiary-container/40"
-              >
-                <Star
-                  className={`h-4 w-4 ${
-                    listing.isFeatured ? "fill-tertiary" : ""
-                  }`}
-                />
-                {listing.isFeatured ? "Remove Featured" : "Feature Listing"}
-              </Button>
-            ) : null}
-          </>
-        )}
-      </>
-    ) : (
+  const footer = (
+    <>
       <Button
         type="button"
         variant="outline"
@@ -142,7 +93,51 @@ function ListingDetailsContent({
       >
         Close
       </Button>
-    );
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => onEdit(listing)}
+        className="h-10 gap-1.5 px-4 text-sm font-semibold"
+      >
+        <Pencil className="h-4 w-4" />
+        Edit Listing
+      </Button>
+      {canToggleFeatured ? (
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => onToggleFeatured(listing)}
+          className="h-10 gap-1.5 border-tertiary/40 px-4 text-sm font-semibold text-tertiary hover:bg-tertiary-container/40"
+        >
+          <Star
+            className={`h-4 w-4 ${listing.isFeatured ? "fill-tertiary" : ""}`}
+          />
+          {listing.isFeatured ? "Unfeature" : "Feature"}
+        </Button>
+      ) : null}
+      {canReject ? (
+        <Button
+          type="button"
+          variant="destructive"
+          onClick={() => onReject(listing)}
+          className="h-10 gap-1.5 px-4 text-sm font-semibold"
+        >
+          <XCircle className="h-4 w-4" />
+          Reject Listing
+        </Button>
+      ) : null}
+      {canApprove ? (
+        <Button
+          type="button"
+          onClick={() => onApprove(listing)}
+          className="h-10 gap-1.5 px-4 text-sm font-semibold"
+        >
+          <CheckCircle2 className="h-4 w-4" />
+          Approve Listing
+        </Button>
+      ) : null}
+    </>
+  );
 
   return (
     <AdminModal

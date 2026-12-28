@@ -6,7 +6,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import {
-  Bell,
   CreditCard,
   FolderOpen,
   LayoutGrid,
@@ -23,6 +22,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { NotificationPopover } from "@/components/shared/NotificationPopover";
 import { UserAvatar } from "@/components/shared/UserMenu";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { fetchAdminOverviewAnalytics } from "@/lib/admin-api";
@@ -69,6 +69,9 @@ const SIDEBAR_ITEMS = [
 ];
 
 function getPageTitle(pathname: string): string {
+  if (pathname.startsWith("/dashboard/admin/notifications")) {
+    return "Notifications";
+  }
   const match = SIDEBAR_ITEMS.find((item) =>
     item.exact ? pathname === item.href : pathname.startsWith(item.href)
   );
@@ -298,18 +301,10 @@ export function AdminDashboardShell({ children }: { children: ReactNode }) {
           </div>
 
           <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
-            <Link
-              href="/dashboard/admin/seller-applications"
-              aria-label="Pending seller applications"
-              className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-surface-low text-muted-foreground transition-colors hover:border-primary hover:text-primary"
-            >
-              <Bell className="h-4 w-4" />
-              {pendingApplications > 0 ? (
-                <span className="absolute -right-1 -top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-tertiary-container px-1 font-mono text-[9px] font-bold text-tertiary">
-                  {pendingApplications > 9 ? "9+" : pendingApplications}
-                </span>
-              ) : null}
-            </Link>
+            <NotificationPopover
+              dashboard="admin"
+              viewAllHref="/dashboard/admin/notifications"
+            />
             <div className="flex items-center gap-2.5 rounded-full border border-border bg-surface-low py-1 pl-1 pr-2.5 sm:pr-3">
               <UserAvatar user={user} size="sm" />
               <div className="hidden text-left sm:block">

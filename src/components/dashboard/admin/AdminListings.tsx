@@ -12,12 +12,14 @@ import {
   CheckCircle2,
   Eye,
   Loader2,
+  Pencil,
   RefreshCw,
   Star,
   Tag,
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
+import { ListingForm } from "@/components/dashboard/seller/ListingForm";
 import { MarketplaceImage } from "@/components/shared/MarketplaceImage";
 import { Button } from "@/components/ui/button";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
@@ -27,6 +29,7 @@ import {
   fetchAdminCategories,
   fetchAdminListings,
   rejectAdminListing,
+  updateAdminListing,
 } from "@/lib/admin-api";
 import { adminKeys, invalidateAdminQueries } from "@/lib/admin-queries";
 import { formatBDT, formatConditionLabel } from "@/lib/format";
@@ -41,8 +44,10 @@ import {
   type AdminListingsParams,
 } from "@/types/admin";
 import type { ListingSortOption, ListingStatus } from "@/types/marketplace";
+import type { CreateListingPayload } from "@/types/seller";
 import { AdminBadge } from "./AdminBadge";
 import { AdminFormField, adminSelectClass } from "./AdminFormField";
+import { AdminModal } from "./AdminModal";
 import { AdminPageHeader } from "./AdminPageHeader";
 import { AdminPagination } from "./AdminPagination";
 import { AdminReasonDialog } from "./AdminReasonDialog";
@@ -113,6 +118,9 @@ export function AdminListings() {
   const [sort, setSort] = useState<ListingSortOption>("newest");
   const [page, setPage] = useState(1);
   const [selectedListing, setSelectedListing] = useState<AdminListing | null>(
+    null
+  );
+  const [editingListing, setEditingListing] = useState<AdminListing | null>(
     null
   );
   const [confirmAction, setConfirmAction] =
@@ -190,6 +198,19 @@ export function AdminListings() {
     await invalidateAdminQueries(queryClient);
     toast.success("Listing rejected. The seller has been notified.");
     setRejectTarget(null);
+  };
+
+  const requestEdit = (listing: AdminListing) => {
+    setSelectedListing(null);
+    setEditingListing(listing);
+  };
+
+  const handleSaveEdit = async (payload: CreateListingPayload) => {
+    if (!editingListing) return;
+    await updateAdminListing(editingListing.id, payload);
+    await invalidateAdminQueries(queryClient);
+    toast.success("Listing updated successfully.");
+    setEditingListing(null);
   };
 
   const requestApprove = (listing: AdminListing) => {
@@ -383,11 +404,16 @@ export function AdminListings() {
               </thead>
               <tbody className="divide-y divide-border/60">
                 {listings.map((listing) => {
+                  const isSold = listing.status === "sold";
                   const isPending = listing.status === "pending";
-                  const canFeature =
+                  const isApproved =
                     listing.status === "approved" ||
                     listing.status === "active";
-                  const showFeatureButton = canFeature || listing.isFeatured;
+                  const isRejected = listing.status === "rejected";
+                  const canApprove = isPending || isRejected;
+                  const canReject = isPending || isApproved;
+                  const showFeatureButton =
+                    !isSold && (isApproved || listing.isFeatured);
                   return (
                     <tr
                       key={listing.id}
@@ -474,28 +500,40 @@ export function AdminListings() {
                             View
                           </Button>
 
-                          {isPending ? (
-                            <>
-                              <Button
-                                type="button"
-                                size="sm"
-                                onClick={() => requestApprove(listing)}
-                                className="h-8 gap-1.5 px-2.5 text-xs"
-                              >
-                                <CheckCircle2 className="h-3.5 w-3.5" />
-                                Approve
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() => requestReject(listing)}
-                                className="h-8 gap-1.5 border-destructive/30 px-2.5 text-xs text-destructive hover:bg-destructive/10"
-                              >
-                                <XCircle className="h-3.5 w-3.5" />
-                                Reject
-                              </Button>
-                            </>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => requestEdit(listing)}
+                            className="h-8 gap-1.5 px-2.5 text-xs"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                            Edit
+                          </Button>
+
+                          {canApprove ? (
+                            <Button
+                              type="button"
+                              size="sm"
+                              onClick={() => requestApprove(listing)}
+                              className="h-8 gap-1.5 px-2.5 text-xs"
+                            >
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                              Approve
+                            </Button>
+                          ) : null}
+
+                          {canReject ? (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => requestReject(listing)}
+                              className="h-8 gap-1.5 border-destructive/30 px-2.5 text-xs text-destructive hover:bg-destructive/10"
+                            >
+                              <XCircle className="h-3.5 w-3.5" />
+                              Reject
+                            </Button>
                           ) : null}
 
                           {showFeatureButton ? (
@@ -537,10 +575,38 @@ export function AdminListings() {
       <ListingDetailsDialog
         listing={selectedListing}
         onClose={() => setSelectedListing(null)}
+        onEdit={requestEdit}
         onApprove={requestApprove}
         onReject={requestReject}
         onToggleFeatured={requestToggleFeatured}
       />
+
+      {editingListing ? (
+        <AdminModal
+          open
+          onClose={() => setEditingListing(null)}
+          title="Edit listing"
+          description="Update listing details without changing its moderation status or existing order history."
+          className="sm:max-w-3xl"
+        >
+          <ListingForm
+            key={`admin-edit-${editingListing.id}`}
+            mode="edit"
+            variant="embedded"
+            existingListing={editingListing}
+            submitLabel="Save Listing"
+            noticeMessage={
+              editingListing.status === "rejected"
+                ? "Editing this rejected listing keeps its status as Rejected until you explicitly approve it."
+                : editingListing.status === "sold"
+                  ? "Editing this sold listing updates its details only and does not reactivate it or alter existing orders."
+                  : "Editing this listing saves the updated details without changing its current moderation status."
+            }
+            onSubmitOverride={handleSaveEdit}
+            onCancel={() => setEditingListing(null)}
+          />
+        </AdminModal>
+      ) : null}
 
       {confirmAction && confirmCopy ? (
         <ConfirmActionDialog

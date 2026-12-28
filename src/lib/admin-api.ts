@@ -279,6 +279,28 @@ export async function fetchAdminListings(
   };
 }
 
+export async function updateAdminListing(
+  listingId: string,
+  payload: Partial<{
+    title: string;
+    description: string;
+    images: { url: string; fileId?: string | null }[];
+    price: number;
+    categoryId: string;
+    condition: Listing["condition"];
+    location: string;
+  }>
+): Promise<Listing> {
+  const json = await adminRequest<Listing>(
+    `/api/v1/admin/listings/${encodeURIComponent(listingId)}`,
+    {
+      method: "PATCH",
+      body: payload,
+    }
+  );
+  return json.data;
+}
+
 export async function approveAdminListing(
   listingId: string
 ): Promise<Listing> {

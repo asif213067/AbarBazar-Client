@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AlertCircle } from "lucide-react";
 import { ProductDetailsClient } from "@/components/listings/details/ProductDetailsClient";
-import { FloatingAssistantButton } from "@/components/shared/FloatingAssistantButton";
 import { SiteFooter } from "@/components/shared/SiteFooter";
 import { SiteHeader } from "@/components/shared/SiteHeader";
 import {
@@ -68,7 +67,6 @@ export default async function ProductDetailsPage({ params }: PageProps) {
           </div>
         </main>
         <SiteFooter />
-        <FloatingAssistantButton />
       </div>
     );
   }
@@ -106,7 +104,6 @@ export default async function ProductDetailsPage({ params }: PageProps) {
         />
       </main>
       <SiteFooter />
-      <FloatingAssistantButton />
     </div>
   );
 }

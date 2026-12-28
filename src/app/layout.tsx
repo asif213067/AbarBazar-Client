@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Alata, Instrument_Sans, Spline_Sans_Mono } from "next/font/google";
 import { Toaster } from "sonner";
 import { QueryProvider } from "@/components/providers/QueryProvider";
+import { FloatingAssistantButton } from "@/components/shared/FloatingAssistantButton";
 import "./globals.css";
 
 const alata = Alata({
@@ -41,6 +42,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col bg-background text-foreground font-sans overflow-x-hidden">
         <QueryProvider>
           {children}
+          <FloatingAssistantButton />
           <Toaster richColors position="top-right" />
         </QueryProvider>
       </body>

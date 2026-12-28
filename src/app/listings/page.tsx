@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { BrowseListingsClient } from "@/components/listings/BrowseListingsClient";
 import { ListingCardSkeleton } from "@/components/listings/ListingCardSkeleton";
-import { FloatingAssistantButton } from "@/components/shared/FloatingAssistantButton";
 import { SiteFooter } from "@/components/shared/SiteFooter";
 import { SiteHeader } from "@/components/shared/SiteHeader";
 
@@ -34,7 +33,6 @@ export default function BrowseListingsPage() {
         </Suspense>
       </main>
       <SiteFooter />
-      <FloatingAssistantButton />
     </div>
   );
 }

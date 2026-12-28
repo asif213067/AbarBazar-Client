@@ -74,7 +74,7 @@ export function AssistantChatDialog({
     <div
       role="dialog"
       aria-label="AbarBazar Assistant"
-      className="fixed inset-x-3 bottom-3 z-50 flex h-[min(78dvh,560px)] flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl sm:inset-x-auto sm:bottom-22 sm:right-6 sm:h-[min(560px,calc(100dvh-7rem))] sm:w-[390px]"
+      className="fixed inset-x-3 bottom-3 z-[60] flex h-[min(78dvh,560px)] flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl sm:inset-x-auto sm:bottom-22 sm:right-6 sm:h-[min(560px,calc(100dvh-7rem))] sm:w-[390px]"
     >
       {/* Header */}
       <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border/70 bg-warm-sand px-4 py-3">

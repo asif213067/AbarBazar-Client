@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { CategoriesClient } from "@/components/categories/CategoriesClient";
-import { FloatingAssistantButton } from "@/components/shared/FloatingAssistantButton";
 import { SiteFooter } from "@/components/shared/SiteFooter";
 import { SiteHeader } from "@/components/shared/SiteHeader";
 
@@ -18,7 +17,6 @@ export default function CategoriesPage() {
         <CategoriesClient />
       </main>
       <SiteFooter />
-      <FloatingAssistantButton />
     </div>
   );
 }

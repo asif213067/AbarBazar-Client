@@ -10,7 +10,6 @@ import {
 } from "lucide-react";
 import { ContactFaq } from "@/components/contact/ContactFaq";
 import { ContactForm } from "@/components/contact/ContactForm";
-import { FloatingAssistantButton } from "@/components/shared/FloatingAssistantButton";
 import { SiteFooter } from "@/components/shared/SiteFooter";
 import { SiteHeader } from "@/components/shared/SiteHeader";
 import { SocialLinks } from "@/components/shared/SocialLinks";
@@ -184,7 +183,6 @@ export default function ContactPage() {
       </main>
 
       <SiteFooter />
-      <FloatingAssistantButton />
     </div>
   );
 }

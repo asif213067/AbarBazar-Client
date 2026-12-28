@@ -14,7 +14,6 @@ import {
 } from "lucide-react";
 import { CategoryIcon } from "@/components/home/CategoryIcon";
 import { HeroSearchForm } from "@/components/home/HeroSearchForm";
-import { FloatingAssistantButton } from "@/components/shared/FloatingAssistantButton";
 import { ProductCard } from "@/components/shared/ProductCard";
 import { SiteFooter } from "@/components/shared/SiteFooter";
 import { SiteHeader } from "@/components/shared/SiteHeader";
@@ -444,7 +443,6 @@ export default async function HomePage() {
       </main>
 
       <SiteFooter />
-      <FloatingAssistantButton />
     </div>
   );
 }

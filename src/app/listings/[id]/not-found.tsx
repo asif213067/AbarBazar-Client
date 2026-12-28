@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { PackageSearch } from "lucide-react";
-import { FloatingAssistantButton } from "@/components/shared/FloatingAssistantButton";
 import { SiteFooter } from "@/components/shared/SiteFooter";
 import { SiteHeader } from "@/components/shared/SiteHeader";
 
@@ -29,7 +28,6 @@ export default function ListingNotFound() {
         </div>
       </main>
       <SiteFooter />
-      <FloatingAssistantButton />
     </div>
   );
 }

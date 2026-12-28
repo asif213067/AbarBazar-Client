@@ -1,11 +1,19 @@
 "use client";
 
-import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { AlertCircle, Loader2 } from "lucide-react";
+import {
+  AlertCircle,
+  ImagePlus,
+  Loader2,
+  RefreshCw,
+  Trash2,
+} from "lucide-react";
+import { MarketplaceImage } from "@/components/shared/MarketplaceImage";
 import { Button } from "@/components/ui/button";
+import { uploadImageToImgBB } from "@/lib/seller-api";
 import type { AdminCategory, AdminCategoryPayload } from "@/types/admin";
 import {
   AdminFormField,
@@ -14,10 +22,26 @@ import {
 } from "./AdminFormField";
 import { AdminModal } from "./AdminModal";
 
+const ALLOWED_IMAGE_TYPES = new Set([
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "image/bmp",
+  "image/avif",
+]);
+const MAX_IMAGE_SIZE_BYTES = 32 * 1024 * 1024;
+const ACCEPTED_IMAGE_TYPES =
+  "image/jpeg,image/png,image/webp,image/gif,image/bmp,image/avif";
+
 function isValidUrl(value: string): boolean {
   try {
     const parsed = new URL(value);
-    return Boolean(parsed.protocol && parsed.host);
+    return (
+      (parsed.protocol === "http:" || parsed.protocol === "https:") &&
+      Boolean(parsed.host)
+    );
   } catch {
     return false;
   }
@@ -52,7 +76,7 @@ const categorySchema = z.object({
     .trim()
     .refine(
       (value) => value.length === 0 || isValidUrl(value),
-      "Image must be a valid URL"
+      "Image must be a valid http(s) URL"
     ),
   isActive: z.boolean(),
 });
@@ -79,11 +103,18 @@ function CategoryFormDialogInner({
   onSubmit,
 }: CategoryFormDialogProps) {
   const [serverError, setServerError] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [uploadPercent, setUploadPercent] = useState<number | null>(null);
+  const [localPreviewUrl, setLocalPreviewUrl] = useState<string | null>(null);
+  const localPreviewRef = useRef<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const isEdit = mode === "edit" && Boolean(category);
 
   const {
     register,
+    control,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<CategoryFormValues>({
     resolver: zodResolver(categorySchema),
@@ -96,7 +127,91 @@ function CategoryFormDialogInner({
     },
   });
 
+  const imageValue = useWatch({ control, name: "image" }) ?? "";
+  const trimmedImageValue = imageValue.trim();
+  const previewUrl =
+    localPreviewUrl ??
+    (trimmedImageValue && isValidUrl(trimmedImageValue)
+      ? trimmedImageValue
+      : null);
+  const isUploading = uploadPercent !== null;
+  const isBusy = isSubmitting || isUploading;
+  const imageRegistration = register("image");
+
+  useEffect(() => {
+    return () => {
+      if (localPreviewRef.current) {
+        URL.revokeObjectURL(localPreviewRef.current);
+        localPreviewRef.current = null;
+      }
+    };
+  }, []);
+
+  const clearLocalPreview = () => {
+    if (localPreviewRef.current) {
+      URL.revokeObjectURL(localPreviewRef.current);
+      localPreviewRef.current = null;
+    }
+    setLocalPreviewUrl(null);
+  };
+
+  const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    setUploadError(null);
+    if (!ALLOWED_IMAGE_TYPES.has(file.type.toLowerCase())) {
+      setUploadError(
+        "Unsupported image format. Allowed formats: JPEG, PNG, WebP, GIF, BMP, AVIF."
+      );
+      return;
+    }
+    if (file.size <= 0) {
+      setUploadError("The selected image file is empty.");
+      return;
+    }
+    if (file.size > MAX_IMAGE_SIZE_BYTES) {
+      setUploadError("Image file exceeds the maximum 32 MB size limit.");
+      return;
+    }
+
+    clearLocalPreview();
+    const objectUrl = URL.createObjectURL(file);
+    localPreviewRef.current = objectUrl;
+    setLocalPreviewUrl(objectUrl);
+    setUploadPercent(0);
+
+    try {
+      const uploaded = await uploadImageToImgBB(file, {
+        onProgress: (percent) => setUploadPercent(percent),
+      });
+      clearLocalPreview();
+      setValue("image", uploaded.url, {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
+    } catch (error) {
+      clearLocalPreview();
+      setUploadError(
+        error instanceof Error
+          ? error.message
+          : "Image upload failed. Please try again."
+      );
+    } finally {
+      setUploadPercent(null);
+    }
+  };
+
+  const handleRemoveImage = () => {
+    if (isBusy) return;
+    clearLocalPreview();
+    setValue("image", "", { shouldDirty: true, shouldValidate: true });
+    setUploadError(null);
+  };
+
   const submit = handleSubmit(async (values) => {
+    if (isUploading) return;
     setServerError(null);
     const slug = values.slug.trim().toLowerCase();
     const payload: AdminCategoryPayload = {
@@ -136,14 +251,14 @@ function CategoryFormDialogInner({
           : "Add a category buyers can browse in the marketplace."
       }
       className="sm:max-w-xl"
-      preventClose={isSubmitting}
+      preventClose={isBusy}
       footer={
         <>
           <Button
             type="button"
             variant="outline"
             onClick={onClose}
-            disabled={isSubmitting}
+            disabled={isBusy}
             className="h-10 px-4 text-sm"
           >
             Cancel
@@ -151,7 +266,7 @@ function CategoryFormDialogInner({
           <Button
             type="submit"
             form="admin-category-form"
-            disabled={isSubmitting}
+            disabled={isBusy}
             className="h-10 gap-2 px-4 text-sm font-semibold"
           >
             {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
@@ -177,7 +292,7 @@ function CategoryFormDialogInner({
             type="text"
             maxLength={80}
             placeholder="e.g. Home Appliances"
-            disabled={isSubmitting}
+            disabled={isBusy}
             className={adminControlClass}
             {...register("name")}
           />
@@ -198,7 +313,7 @@ function CategoryFormDialogInner({
             type="text"
             maxLength={100}
             placeholder="home-appliances"
-            disabled={isSubmitting}
+            disabled={isBusy}
             className={`${adminControlClass} font-mono`}
             {...register("slug")}
           />
@@ -215,26 +330,130 @@ function CategoryFormDialogInner({
             rows={3}
             maxLength={500}
             placeholder="Describe what buyers will find in this category..."
-            disabled={isSubmitting}
+            disabled={isBusy}
             className={adminTextareaClass}
             {...register("description")}
           />
         </AdminFormField>
 
         <AdminFormField
-          label="Image URL"
+          label="Category image"
           htmlFor="admin-category-image"
           error={errors.image?.message}
-          hint="Optional. Use a direct http(s) link to the category image."
+          hint="Optional. Upload JPEG, PNG, WebP, GIF, BMP, or AVIF up to 32 MB, or paste a direct http(s) image URL."
         >
-          <input
-            id="admin-category-image"
-            type="url"
-            placeholder="https://example.com/category.jpg"
-            disabled={isSubmitting}
-            className={adminControlClass}
-            {...register("image")}
-          />
+          <div className="space-y-3">
+            {previewUrl ? (
+              <div className="relative aspect-[16/8] w-full overflow-hidden rounded-xl border border-border bg-surface-low">
+                <MarketplaceImage
+                  src={previewUrl}
+                  alt="Category image preview"
+                  fill
+                  sizes="560px"
+                  unoptimized
+                  className="object-cover"
+                />
+                {isUploading ? (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/55 text-white">
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                    <span className="text-xs font-semibold">
+                      Uploading {uploadPercent ?? 0}%
+                    </span>
+                  </div>
+                ) : null}
+              </div>
+            ) : (
+              <div className="flex aspect-[16/6] w-full flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-border bg-surface-low text-muted-foreground">
+                <ImagePlus className="h-5 w-5" />
+                <span className="text-xs">No category image selected</span>
+              </div>
+            )}
+
+            {isUploading ? (
+              <div
+                role="progressbar"
+                aria-label="Category image upload progress"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={uploadPercent ?? 0}
+                className="h-1.5 w-full overflow-hidden rounded-full bg-surface-container"
+              >
+                <div
+                  className="h-full rounded-full bg-primary transition-[width] duration-150"
+                  style={{ width: `${uploadPercent ?? 0}%` }}
+                />
+              </div>
+            ) : null}
+
+            {uploadError ? (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-lg border border-destructive/25 bg-destructive/5 px-3 py-2.5 text-xs leading-5 text-destructive"
+              >
+                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <span>{uploadError}</span>
+              </div>
+            ) : null}
+
+            <div className="flex flex-wrap gap-2">
+              <input
+                ref={fileInputRef}
+                id="admin-category-image-upload"
+                type="file"
+                accept={ACCEPTED_IMAGE_TYPES}
+                disabled={isBusy}
+                onChange={(event) => void handleFileChange(event)}
+                className="sr-only"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isBusy}
+                className="h-9 gap-1.5 px-3 text-xs"
+              >
+                {isUploading ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : previewUrl ? (
+                  <RefreshCw className="h-3.5 w-3.5" />
+                ) : (
+                  <ImagePlus className="h-3.5 w-3.5" />
+                )}
+                {isUploading
+                  ? "Uploading..."
+                  : previewUrl
+                    ? "Replace image"
+                    : "Upload image"}
+              </Button>
+              {previewUrl ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleRemoveImage}
+                  disabled={isBusy}
+                  className="h-9 gap-1.5 border-destructive/30 px-3 text-xs text-destructive hover:bg-destructive/10"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Remove
+                </Button>
+              ) : null}
+            </div>
+
+            <input
+              id="admin-category-image"
+              type="url"
+              placeholder="Or paste a direct image URL (https://...)"
+              disabled={isBusy}
+              className={adminControlClass}
+              {...imageRegistration}
+              onChange={(event) => {
+                imageRegistration.onChange(event);
+                setUploadError(null);
+              }}
+            />
+          </div>
         </AdminFormField>
 
         <label
@@ -244,7 +463,7 @@ function CategoryFormDialogInner({
           <input
             id="admin-category-active"
             type="checkbox"
-            disabled={isSubmitting}
+            disabled={isBusy}
             className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
             {...register("isActive")}
           />

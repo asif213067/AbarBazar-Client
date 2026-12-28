@@ -307,29 +307,82 @@ export async function uploadImageToImageKit(
   };
 }
 
-export async function uploadImageToImgBB(file: File): Promise<ListingImage> {
+const IMAGE_UPLOAD_TIMEOUT_MS = 45_000;
+
+export interface ImageUploadOptions {
+  onProgress?: (percent: number) => void;
+  timeoutMs?: number;
+}
+
+export function uploadImageToImgBB(
+  file: File,
+  options: ImageUploadOptions = {}
+): Promise<ListingImage> {
   const formData = new FormData();
   formData.append("image", file, file.name);
 
-  const res = await fetch(`${base()}/api/v1/media/upload`, {
-    method: "POST",
-    credentials: "include",
-    body: formData,
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${base()}/api/v1/media/upload`);
+    xhr.withCredentials = true;
+    xhr.timeout = options.timeoutMs ?? IMAGE_UPLOAD_TIMEOUT_MS;
+
+    xhr.upload.addEventListener("progress", (event) => {
+      if (!event.lengthComputable || event.total <= 0) return;
+      options.onProgress?.(
+        Math.min(100, Math.round((event.loaded / event.total) * 100))
+      );
+    });
+
+    xhr.addEventListener("load", () => {
+      let json: Partial<ApiResponse<ListingImage>> = {};
+      try {
+        json = JSON.parse(xhr.responseText) as Partial<
+          ApiResponse<ListingImage>
+        >;
+      } catch {
+        json = {};
+      }
+
+      if (xhr.status < 200 || xhr.status >= 300 || !json.data?.url) {
+        reject(
+          new ApiRequestError(
+            xhr.status,
+            json.message || "Failed to upload image."
+          )
+        );
+        return;
+      }
+
+      options.onProgress?.(100);
+      resolve({
+        url: json.data.url,
+        fileId: json.data.fileId ?? null,
+      });
+    });
+
+    xhr.addEventListener("error", () => {
+      reject(
+        new ApiRequestError(
+          0,
+          "Failed to upload image. Please check your connection and try again."
+        )
+      );
+    });
+
+    xhr.addEventListener("timeout", () => {
+      reject(
+        new ApiRequestError(
+          408,
+          "Image upload timed out. Please check your connection and try again."
+        )
+      );
+    });
+
+    xhr.addEventListener("abort", () => {
+      reject(new ApiRequestError(0, "Image upload was canceled."));
+    });
+
+    xhr.send(formData);
   });
-
-  const json = (await res.json().catch(() => ({}))) as Partial<
-    ApiResponse<ListingImage>
-  >;
-
-  if (!res.ok || !json.data?.url) {
-    throw new ApiRequestError(
-      res.status,
-      json.message || "Failed to upload image."
-    );
-  }
-
-  return {
-    url: json.data.url,
-    fileId: json.data.fileId ?? null,
-  };
 }

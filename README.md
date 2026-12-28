@@ -1,4 +1,4 @@
-# AbarBazar — Frontend Client
+# AbarBazar — Frontend
 
 
 

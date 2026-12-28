@@ -43,7 +43,7 @@ export default function RootLayout({
         <QueryProvider>
           {children}
           <FloatingAssistantButton />
-          <Toaster richColors position="top-right" />
+          <Toaster richColors position="top-right" closeButton />
         </QueryProvider>
       </body>
     </html>

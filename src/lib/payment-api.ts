@@ -1,7 +1,12 @@
 import { ApiRequestError, getServerBaseUrl } from "@/lib/api";
 import type { BuyerOrder } from "@/types/buyer";
 import type { ApiResponse } from "@/types/marketplace";
-import type { PaymentGateway, PaymentRecord } from "@/types/payment";
+import type {
+  FetchMyPaymentsParams,
+  PaginatedPaymentsResponse,
+  PaymentGateway,
+  PaymentRecord,
+} from "@/types/payment";
 
 const base = () => getServerBaseUrl();
 
@@ -25,6 +30,45 @@ export async function fetchOrderById(orderId: string): Promise<BuyerOrder> {
   }
 
   return json.data;
+}
+
+export async function fetchMyPayments(
+  params: FetchMyPaymentsParams = {}
+): Promise<PaginatedPaymentsResponse> {
+  const url = new URL(`${base()}/api/v1/payments/my-payments`);
+  url.searchParams.set("page", String(params.page ?? 1));
+  url.searchParams.set("limit", String(params.limit ?? 10));
+  if (params.status) {
+    url.searchParams.set("status", params.status);
+  }
+  if (params.method) {
+    url.searchParams.set("method", params.method);
+  }
+
+  const res = await fetch(url.toString(), {
+    credentials: "include",
+    cache: "no-store",
+  });
+  const json = (await res.json().catch(() => ({}))) as Partial<
+    ApiResponse<PaymentRecord[]>
+  >;
+
+  if (!res.ok) {
+    throw new ApiRequestError(
+      res.status,
+      json.message || "Failed to load your payment history."
+    );
+  }
+
+  return {
+    payments: Array.isArray(json.data) ? json.data : [],
+    meta: json.meta ?? {
+      page: params.page ?? 1,
+      limit: params.limit ?? 10,
+      total: 0,
+      totalPages: 0,
+    },
+  };
 }
 
 export async function fetchMyLatestPaymentForOrder(

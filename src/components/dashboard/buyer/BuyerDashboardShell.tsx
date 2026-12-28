@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import {
+  CreditCard,
   Heart,
   LayoutGrid,
   Loader2,
@@ -29,6 +30,7 @@ import { getRoleLabel } from "@/types/auth";
 const SIDEBAR_ITEMS = [
   { href: "/dashboard/buyer", label: "Overview", icon: LayoutGrid, exact: true },
   { href: "/dashboard/buyer/orders", label: "My Orders", icon: Package, badgeKey: "orders" as const },
+  { href: "/dashboard/buyer/payments", label: "Payment History", icon: CreditCard },
   { href: "/dashboard/buyer/wishlist", label: "Wishlist", icon: Heart, badgeKey: "wishlist" as const },
   { href: "/dashboard/buyer/reviews", label: "My Reviews", icon: Star },
   { href: "/dashboard/buyer/profile", label: "Profile Settings", icon: UserCog },

@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertCircle,
   CheckCircle2,
+  CreditCard,
   Loader2,
   Package,
   Pencil,
@@ -14,6 +15,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
+import { PaymentDetailsDialog } from "@/components/dashboard/buyer/PaymentDetailsDialog";
 import { RefundRequestDialog } from "@/components/dashboard/buyer/RefundRequestDialog";
 import { ReviewDialog } from "@/components/dashboard/buyer/ReviewDialog";
 import { MarketplaceImage } from "@/components/shared/MarketplaceImage";
@@ -24,6 +26,7 @@ import {
   fetchMyOrders,
   fetchMyReviews,
 } from "@/lib/buyer-api";
+import { fetchMyPayments } from "@/lib/payment-api";
 import { fetchMyRefundRequests } from "@/lib/refunds-api";
 import { formatBDT } from "@/lib/format";
 import {
@@ -34,6 +37,7 @@ import {
   type OrderStatus,
 } from "@/types/buyer";
 import type { ReviewItem } from "@/types/marketplace";
+import type { PaymentRecord } from "@/types/payment";
 import {
   formatRefundStatusLabel,
   getRefundStatusBadgeClasses,
@@ -68,6 +72,10 @@ export default function BuyerOrdersPage() {
   const [page, setPage] = useState(1);
   const [reviewModal, setReviewModal] = useState<ReviewModalState>(null);
   const [refundOrder, setRefundOrder] = useState<BuyerOrder | null>(null);
+  const [paymentModal, setPaymentModal] = useState<{
+    payment: PaymentRecord;
+    order: BuyerOrder;
+  } | null>(null);
 
   const queryKey = ["buyer-orders", user?.id, statusFilter, page];
 
@@ -112,6 +120,22 @@ export default function BuyerOrdersPage() {
     }
     return map;
   }, [myRefundsData?.refundRequests]);
+
+  const { data: myPaymentsData } = useQuery({
+    queryKey: ["buyer-payments", user?.id, "orders-lookup"],
+    queryFn: () => fetchMyPayments({ page: 1, limit: 100 }),
+    enabled: Boolean(user?.id),
+  });
+
+  const paymentsByOrderId = useMemo(() => {
+    const map = new Map<string, PaymentRecord>();
+    for (const payment of myPaymentsData?.payments ?? []) {
+      if (!map.has(payment.orderId)) {
+        map.set(payment.orderId, payment);
+      }
+    }
+    return map;
+  }, [myPaymentsData?.payments]);
 
   const invalidateOrders = () => {
     void queryClient.invalidateQueries({ queryKey: ["buyer-orders", user?.id] });
@@ -234,6 +258,7 @@ export default function BuyerOrdersPage() {
               const isDelivered = order.status === "delivered";
               const existingReview = reviewsByOrderId.get(order.id);
               const latestRefund = refundsByOrderId.get(order.id);
+              const latestPayment = paymentsByOrderId.get(order.id);
               const hasActiveRefund =
                 latestRefund?.status === "pending" ||
                 latestRefund?.status === "approved";
@@ -379,6 +404,19 @@ export default function BuyerOrdersPage() {
                       </button>
                     )}
 
+                    {latestPayment && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPaymentModal({ payment: latestPayment, order })
+                        }
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
+                      >
+                        <CreditCard className="h-3.5 w-3.5" />
+                        View Payment
+                      </button>
+                    )}
+
                     {canRequestRefund && (
                       <button
                         type="button"
@@ -458,6 +496,17 @@ export default function BuyerOrdersPage() {
           open
           order={refundOrder}
           onClose={() => setRefundOrder(null)}
+        />
+      ) : null}
+
+      {paymentModal ? (
+        <PaymentDetailsDialog
+          key={`payment-${paymentModal.payment.id}`}
+          open
+          payment={paymentModal.payment}
+          order={paymentModal.order}
+          refund={refundsByOrderId.get(paymentModal.order.id) ?? null}
+          onClose={() => setPaymentModal(null)}
         />
       ) : null}
     </div>

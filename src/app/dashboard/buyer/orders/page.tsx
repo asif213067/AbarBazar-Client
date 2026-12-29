@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { PaymentDetailsDialog } from "@/components/dashboard/buyer/PaymentDetailsDialog";
+import { PayOrderDialog } from "@/components/dashboard/buyer/PayOrderDialog";
 import { RefundRequestDialog } from "@/components/dashboard/buyer/RefundRequestDialog";
 import { ReviewDialog } from "@/components/dashboard/buyer/ReviewDialog";
 import { MarketplaceImage } from "@/components/shared/MarketplaceImage";
@@ -29,6 +30,7 @@ import {
 import { fetchMyPayments } from "@/lib/payment-api";
 import { fetchMyRefundRequests } from "@/lib/refunds-api";
 import { formatBDT } from "@/lib/format";
+import { canUserPurchase } from "@/types/auth";
 import {
   formatOrderStatusLabel,
   formatPaymentStatusLabel,
@@ -72,6 +74,7 @@ export default function BuyerOrdersPage() {
   const [page, setPage] = useState(1);
   const [reviewModal, setReviewModal] = useState<ReviewModalState>(null);
   const [refundOrder, setRefundOrder] = useState<BuyerOrder | null>(null);
+  const [payOrder, setPayOrder] = useState<BuyerOrder | null>(null);
   const [paymentModal, setPaymentModal] = useState<{
     payment: PaymentRecord;
     order: BuyerOrder;
@@ -259,6 +262,15 @@ export default function BuyerOrdersPage() {
               const existingReview = reviewsByOrderId.get(order.id);
               const latestRefund = refundsByOrderId.get(order.id);
               const latestPayment = paymentsByOrderId.get(order.id);
+              const isPaymentUnderReview = Boolean(
+                latestPayment?.requiresManualReview
+              );
+              const canPayNow =
+                canUserPurchase(user) &&
+                order.status === "pending" &&
+                order.paymentStatus !== "paid" &&
+                order.paymentStatus !== "refunded" &&
+                !isPaymentUnderReview;
               const hasActiveRefund =
                 latestRefund?.status === "pending" ||
                 latestRefund?.status === "approved";
@@ -325,6 +337,11 @@ export default function BuyerOrdersPage() {
                             Reviewed ({existingReview.rating}/5)
                           </span>
                         ) : null}
+                        {isPaymentUnderReview ? (
+                          <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
+                            Payment Under Review
+                          </span>
+                        ) : null}
                         {latestRefund ? (
                           <span
                             title={latestRefund.adminNote ?? undefined}
@@ -342,6 +359,17 @@ export default function BuyerOrdersPage() {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
+                    {canPayNow && (
+                      <button
+                        type="button"
+                        onClick={() => setPayOrder(order)}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+                      >
+                        <CreditCard className="h-3.5 w-3.5" />
+                        Pay Now
+                      </button>
+                    )}
+
                     {canConfirmDelivery && (
                       <button
                         type="button"
@@ -496,6 +524,16 @@ export default function BuyerOrdersPage() {
           open
           order={refundOrder}
           onClose={() => setRefundOrder(null)}
+        />
+      ) : null}
+
+      {payOrder ? (
+        <PayOrderDialog
+          key={`pay-${payOrder.id}`}
+          open
+          order={payOrder}
+          existingPayment={paymentsByOrderId.get(payOrder.id) ?? null}
+          onClose={() => setPayOrder(null)}
         />
       ) : null}
 

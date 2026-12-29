@@ -86,9 +86,11 @@ export function PaymentResultClient({ mode }: PaymentResultClientProps) {
   const order = orderQuery.data;
   const payment = paymentQuery.data;
 
+  const isManualReview = Boolean(payment?.requiresManualReview);
   const isConfirmedPaid =
     order?.paymentStatus === "paid" || payment?.status === "paid";
   const isDefinitelyFailed =
+    isManualReview ||
     order?.paymentStatus === "failed" ||
     payment?.status === "failed" ||
     payment?.status === "cancelled" ||
@@ -327,6 +329,25 @@ export function PaymentResultClient({ mode }: PaymentResultClientProps) {
     );
   }
 
+  // Manual-review state (must NOT expose automatic Retry Payment)
+  if (isManualReview) {
+    return (
+      <PaymentResultCard
+        tone="pending"
+        title="Payment Under Manual Review"
+        description="Your payment attempt needs manual review by our support team before any further payment can be initiated for this order."
+        rows={rows}
+        notice={
+          <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900">
+            Please do not submit another payment for this order while it is
+            being reviewed. You can check the latest status in My Orders.
+          </div>
+        }
+        actions={baseActions}
+      />
+    );
+  }
+
   // Failed / Cancelled state with Retry Payment
   const isCancelled =
     reasonParam === "cancelled" || payment?.status === "cancelled";
@@ -334,7 +355,8 @@ export function PaymentResultClient({ mode }: PaymentResultClientProps) {
     canUserPurchase(user) &&
     Boolean(order) &&
     order?.status === "pending" &&
-    order?.paymentStatus !== "paid";
+    order?.paymentStatus !== "paid" &&
+    order?.paymentStatus !== "refunded";
 
   return (
     <PaymentResultCard

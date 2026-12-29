@@ -118,10 +118,10 @@ export function BuyNowModal({
 
       toast.info(
         payJson.message ||
-          "Order created! Payment gateway is currently unavailable — you can complete payment from your order page."
+          "Order created! Payment gateway is currently unavailable — you can complete payment from My Orders."
       );
       onClose();
-      router.push(`/dashboard/buyer`);
+      router.push(`/dashboard/buyer/orders`);
       router.refresh();
     } catch {
       toast.error("Unable to complete checkout right now. Please try again.");

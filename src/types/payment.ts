@@ -19,6 +19,8 @@ export interface PaymentRecord {
   method: PaymentGateway;
   status: PaymentRecordStatus;
   gatewayTransactionId?: string | null;
+  requiresManualReview?: boolean;
+  manualReviewReason?: string | null;
   refundReason?: string | null;
   verifiedAt: string | null;
   refundedAt: string | null;

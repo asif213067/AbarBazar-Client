@@ -325,6 +325,30 @@ export async function rejectAdminListing(
   return json.data;
 }
 
+export async function removeAdminListing(
+  listingId: string,
+  removalReason: string
+): Promise<Listing> {
+  const json = await adminRequest<Listing>(
+    `/api/v1/admin/listings/${encodeURIComponent(listingId)}/remove`,
+    {
+      method: "PATCH",
+      body: { removalReason },
+    }
+  );
+  return json.data;
+}
+
+export async function restoreAdminListing(
+  listingId: string
+): Promise<Listing> {
+  const json = await adminRequest<Listing>(
+    `/api/v1/admin/listings/${encodeURIComponent(listingId)}/restore`,
+    { method: "PATCH" }
+  );
+  return json.data;
+}
+
 export async function featureAdminListing(
   listingId: string,
   isFeatured: boolean

@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 import {
+  Ban,
   CheckCircle2,
   Eye,
   MapPin,
   Pencil,
+  RotateCcw,
   Star,
   XCircle,
 } from "lucide-react";
@@ -33,6 +35,8 @@ export function ListingDetailsDialog({
   onEdit,
   onApprove,
   onReject,
+  onRemove,
+  onRestore,
   onToggleFeatured,
 }: {
   listing: AdminListing | null;
@@ -40,6 +44,8 @@ export function ListingDetailsDialog({
   onEdit: (listing: AdminListing) => void;
   onApprove: (listing: AdminListing) => void;
   onReject: (listing: AdminListing) => void;
+  onRemove: (listing: AdminListing) => void;
+  onRestore: (listing: AdminListing) => void;
   onToggleFeatured: (listing: AdminListing) => void;
 }) {
   if (!listing) return null;
@@ -51,6 +57,8 @@ export function ListingDetailsDialog({
       onEdit={onEdit}
       onApprove={onApprove}
       onReject={onReject}
+      onRemove={onRemove}
+      onRestore={onRestore}
       onToggleFeatured={onToggleFeatured}
     />
   );
@@ -62,6 +70,8 @@ function ListingDetailsContent({
   onEdit,
   onApprove,
   onReject,
+  onRemove,
+  onRestore,
   onToggleFeatured,
 }: {
   listing: AdminListing;
@@ -69,6 +79,8 @@ function ListingDetailsContent({
   onEdit: (listing: AdminListing) => void;
   onApprove: (listing: AdminListing) => void;
   onReject: (listing: AdminListing) => void;
+  onRemove: (listing: AdminListing) => void;
+  onRestore: (listing: AdminListing) => void;
   onToggleFeatured: (listing: AdminListing) => void;
 }) {
   const [activeImage, setActiveImage] = useState(0);
@@ -79,9 +91,12 @@ function ListingDetailsContent({
   const isApproved =
     listing.status === "approved" || listing.status === "active";
   const isRejected = listing.status === "rejected";
+  const isRemoved = listing.status === "removed";
   const canApprove = isPending || isRejected;
   const canReject = isPending || isApproved;
-  const canToggleFeatured = !isSold && (isApproved || listing.isFeatured);
+  const canRemove = isApproved;
+  const canRestore = isRemoved;
+  const canToggleFeatured = !isSold && !isRemoved && (isApproved || listing.isFeatured);
 
   const footer = (
     <>
@@ -113,6 +128,27 @@ function ListingDetailsContent({
             className={`h-4 w-4 ${listing.isFeatured ? "fill-tertiary" : ""}`}
           />
           {listing.isFeatured ? "Unfeature" : "Feature"}
+        </Button>
+      ) : null}
+      {canRestore ? (
+        <Button
+          type="button"
+          onClick={() => onRestore(listing)}
+          className="h-10 gap-1.5 px-4 text-sm font-semibold"
+        >
+          <RotateCcw className="h-4 w-4" />
+          Restore Listing
+        </Button>
+      ) : null}
+      {canRemove ? (
+        <Button
+          type="button"
+          variant="destructive"
+          onClick={() => onRemove(listing)}
+          className="h-10 gap-1.5 px-4 text-sm font-semibold"
+        >
+          <Ban className="h-4 w-4" />
+          Remove Listing
         </Button>
       ) : null}
       {canReject ? (
@@ -307,6 +343,35 @@ function ListingDetailsContent({
             {listing.rejectionReason ? (
               <AdminDetailItem label="Rejection reason" wide>
                 {listing.rejectionReason}
+              </AdminDetailItem>
+            ) : null}
+            {listing.removalReason ? (
+              <AdminDetailItem label="Removal reason" wide>
+                {listing.removalReason}
+              </AdminDetailItem>
+            ) : null}
+            {listing.removedAt ? (
+              <AdminDetailItem label="Removed at">
+                {formatAdminDateTime(listing.removedAt)}
+              </AdminDetailItem>
+            ) : null}
+            {listing.removedBy ? (
+              <AdminDetailItem label="Removed by (admin ID)">
+                <span className="break-all font-mono text-xs">
+                  {listing.removedBy}
+                </span>
+              </AdminDetailItem>
+            ) : null}
+            {listing.restoredAt ? (
+              <AdminDetailItem label="Restored at">
+                {formatAdminDateTime(listing.restoredAt)}
+              </AdminDetailItem>
+            ) : null}
+            {listing.restoredBy ? (
+              <AdminDetailItem label="Restored by (admin ID)">
+                <span className="break-all font-mono text-xs">
+                  {listing.restoredBy}
+                </span>
               </AdminDetailItem>
             ) : null}
           </AdminDetailGrid>

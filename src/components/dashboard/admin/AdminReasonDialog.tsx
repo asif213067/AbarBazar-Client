@@ -10,18 +10,25 @@ import { cn } from "@/lib/utils";
 import { AdminModal } from "./AdminModal";
 import { AdminFormField, adminTextareaClass } from "./AdminFormField";
 
-const reasonSchema = z.object({
-  reason: z
-    .string()
-    .trim()
-    .max(500, "Reason must be at most 500 characters")
-    .refine(
-      (value) => value.length === 0 || value.length >= 3,
-      "Reason must be at least 3 characters when provided"
-    ),
-});
+function buildReasonSchema(required: boolean, minLength: number) {
+  return z.object({
+    reason: z
+      .string()
+      .trim()
+      .max(500, "Reason must be at most 500 characters")
+      .refine(
+        (value) =>
+          required
+            ? value.length >= minLength
+            : value.length === 0 || value.length >= minLength,
+        required
+          ? `Reason is required (at least ${minLength} characters)`
+          : `Reason must be at least ${minLength} characters when provided`
+      ),
+  });
+}
 
-type ReasonFormValues = z.infer<typeof reasonSchema>;
+type ReasonFormValues = { reason: string };
 
 export interface AdminReasonDialogProps {
   open: boolean;
@@ -32,6 +39,8 @@ export interface AdminReasonDialogProps {
   notice?: ReactNode;
   reasonLabel?: string;
   placeholder?: string;
+  required?: boolean;
+  minLength?: number;
   confirmLabel: string;
   tone?: "primary" | "destructive";
   onConfirm: (reason: string | undefined) => Promise<void>;
@@ -52,6 +61,8 @@ function AdminReasonDialogInner({
   notice,
   reasonLabel = "Reason (optional)",
   placeholder = "Add a short note for the record...",
+  required = false,
+  minLength = 3,
   confirmLabel,
   tone = "primary",
   onConfirm,
@@ -64,7 +75,7 @@ function AdminReasonDialogInner({
     handleSubmit,
     formState: { errors },
   } = useForm<ReasonFormValues>({
-    resolver: zodResolver(reasonSchema),
+    resolver: zodResolver(buildReasonSchema(required, minLength)),
     defaultValues: { reason: "" },
   });
 
@@ -100,8 +111,13 @@ function AdminReasonDialogInner({
         <AdminFormField
           label={reasonLabel}
           htmlFor="admin-reason"
+          required={required}
           error={errors.reason?.message}
-          hint="Between 3 and 500 characters if provided."
+          hint={
+            required
+              ? `Required. Between ${minLength} and 500 characters.`
+              : `Between ${minLength} and 500 characters if provided.`
+          }
         >
           <textarea
             id="admin-reason"

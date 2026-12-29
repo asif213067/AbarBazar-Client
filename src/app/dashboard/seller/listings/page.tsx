@@ -32,6 +32,7 @@ const STATUS_TABS: Array<{ value: ListingStatus | "all"; label: string }> = [
   { value: "approved", label: "Active" },
   { value: "rejected", label: "Rejected" },
   { value: "sold", label: "Sold" },
+  { value: "removed", label: "Removed" },
 ];
 
 export default function SellerListingsPage() {
@@ -162,6 +163,7 @@ export default function SellerListingsPage() {
           <div className="divide-y divide-border/70">
             {listings.map((listing) => {
               const isSold = listing.status === "sold";
+              const isRemoved = listing.status === "removed";
               const isDeleting =
                 deleteMutation.isPending &&
                 deleteMutation.variables === listing.id;
@@ -210,6 +212,12 @@ export default function SellerListingsPage() {
                           {listing.views}
                         </span>
                       </div>
+                      {isRemoved && listing.removalReason ? (
+                        <p className="mt-2 rounded-lg border border-destructive/20 bg-destructive/5 px-2.5 py-1.5 text-[11px] leading-4 text-destructive">
+                          <span className="font-semibold">Removed by admin:</span>{" "}
+                          {listing.removalReason}
+                        </p>
+                      ) : null}
                     </div>
                   </div>
 
@@ -223,7 +231,7 @@ export default function SellerListingsPage() {
                       </Link>
                     )}
 
-                    {!isSold && (
+                    {!isSold && !isRemoved && (
                       <>
                         <Link
                           href={`/dashboard/seller/listings/${listing.id}/edit`}

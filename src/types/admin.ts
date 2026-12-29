@@ -62,6 +62,11 @@ export interface AdminListing extends Listing {
   rejectionReason: string | null;
   reviewedBy: string | null;
   reviewedAt: string | null;
+  removalReason: string | null;
+  removedBy: string | null;
+  removedAt: string | null;
+  restoredBy: string | null;
+  restoredAt: string | null;
 }
 
 export interface AdminOrderParty {
@@ -345,6 +350,7 @@ export const ADMIN_LISTING_STATUS_OPTIONS: Array<{
   { value: "active", label: "Active" },
   { value: "rejected", label: "Rejected" },
   { value: "sold", label: "Sold" },
+  { value: "removed", label: "Removed" },
 ];
 
 export const ADMIN_LISTING_SORT_OPTIONS: Array<{
@@ -430,7 +436,7 @@ export function formatAdminListingStatus(status: ListingStatus): string {
 export function getAdminListingStatusTone(status: ListingStatus): AdminTone {
   if (status === "approved" || status === "active") return "success";
   if (status === "pending") return "warning";
-  if (status === "rejected") return "danger";
+  if (status === "rejected" || status === "removed") return "danger";
   return "neutral";
 }
 

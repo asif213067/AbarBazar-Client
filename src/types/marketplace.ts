@@ -110,7 +110,8 @@ export type ListingStatus =
   | "approved"
   | "rejected"
   | "active"
-  | "sold";
+  | "sold"
+  | "removed";
 
 export interface ListingImage {
   url: string;
@@ -128,6 +129,12 @@ export interface Listing {
   location: string;
   sellerId: string;
   status: ListingStatus;
+  rejectionReason?: string | null;
+  removalReason?: string | null;
+  removedBy?: string | null;
+  removedAt?: string | null;
+  restoredBy?: string | null;
+  restoredAt?: string | null;
   isFeatured: boolean;
   views: number;
   category: {

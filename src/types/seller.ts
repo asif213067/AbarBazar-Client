@@ -106,6 +106,7 @@ export function getListingStatusBadgeClasses(status: ListingStatus): string {
     case "sold":
       return "bg-surface-container text-foreground";
     case "rejected":
+    case "removed":
       return "bg-destructive/10 text-destructive";
     default:
       return "bg-surface-container text-muted-foreground";

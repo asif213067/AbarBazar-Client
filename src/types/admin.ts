@@ -104,6 +104,7 @@ export interface AdminOrder {
   updatedAt: string;
   buyer: AdminOrderParty | null;
   seller: AdminOrderParty | null;
+  paymentMethod?: AdminPaymentMethod | null;
 }
 
 export type AdminPaymentMethod = "sslcommerz" | "stripe";
@@ -125,6 +126,8 @@ export interface AdminPayment {
   status: AdminPaymentRecordStatus;
   gatewaySessionId: string | null;
   gatewayTransactionId: string | null;
+  requiresManualReview?: boolean;
+  manualReviewReason?: string | null;
   refundReason: string | null;
   verifiedAt: string | null;
   refundedAt: string | null;
@@ -166,11 +169,19 @@ export interface AdminListingsParams {
   sort?: ListingSortOption;
 }
 
+export type AdminOrderSortOption =
+  | "newest"
+  | "oldest"
+  | "amount_asc"
+  | "amount_desc";
+
 export interface AdminOrdersParams {
   page?: number;
   limit?: number;
   status?: OrderStatus;
   paymentStatus?: PaymentStatus;
+  search?: string;
+  sort?: AdminOrderSortOption;
 }
 
 export interface AdminPaymentsParams {
@@ -178,6 +189,8 @@ export interface AdminPaymentsParams {
   limit?: number;
   status?: AdminPaymentRecordStatus;
   method?: AdminPaymentMethod;
+  search?: string;
+  requiresManualReview?: boolean;
 }
 
 export interface AdminCategoriesParams {

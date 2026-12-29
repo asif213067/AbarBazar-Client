@@ -5,6 +5,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Eye, Info, Loader2, Package, RefreshCw } from "lucide-react";
 import { MarketplaceImage } from "@/components/shared/MarketplaceImage";
 import { Button } from "@/components/ui/button";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { fetchAdminOrders } from "@/lib/admin-api";
 import { adminKeys } from "@/lib/admin-queries";
 import { formatBDT } from "@/lib/format";
@@ -14,9 +15,11 @@ import {
   formatAdminDate,
   formatAdminOrderStatus,
   formatAdminPaymentStatus,
+  formatPaymentMethod,
   getAdminOrderPaymentTone,
   getAdminOrderStatusTone,
   shortId,
+  type AdminOrderSortOption,
   type AdminOrdersParams,
 } from "@/types/admin";
 import type { OrderStatus, PaymentStatus } from "@/types/buyer";
@@ -24,6 +27,7 @@ import { AdminBadge } from "./AdminBadge";
 import { AdminFormField, adminSelectClass } from "./AdminFormField";
 import { AdminPageHeader } from "./AdminPageHeader";
 import { AdminPagination } from "./AdminPagination";
+import { AdminSearchInput } from "./AdminSearchInput";
 import {
   AdminEmptyState,
   AdminErrorState,
@@ -35,18 +39,23 @@ const PAGE_SIZE = 10;
 const FALLBACK_IMAGE = "/images/homepage-banner.png";
 
 export function AdminOrders() {
+  const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search);
   const [status, setStatus] = useState<"all" | OrderStatus>("all");
   const [paymentStatus, setPaymentStatus] = useState<"all" | PaymentStatus>(
     "all"
   );
+  const [sort, setSort] = useState<AdminOrderSortOption>("newest");
   const [page, setPage] = useState(1);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
 
   const params: AdminOrdersParams = {
     page,
     limit: PAGE_SIZE,
+    search: debouncedSearch.trim() || undefined,
     status: status === "all" ? undefined : status,
     paymentStatus: paymentStatus === "all" ? undefined : paymentStatus,
+    sort,
   };
 
   const ordersQuery = useQuery({
@@ -92,7 +101,20 @@ export function AdminOrders() {
       </div>
 
       <div className="rounded-2xl border border-border bg-card p-4 sm:p-5">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:max-w-2xl">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))]">
+          <AdminFormField label="Search orders" htmlFor="admin-orders-search">
+            <AdminSearchInput
+              id="admin-orders-search"
+              value={search}
+              onChange={(value) => {
+                setSearch(value);
+                setPage(1);
+              }}
+              placeholder="Order ID, product title, or recipient..."
+              ariaLabel="Search orders by ID, product title, or recipient"
+            />
+          </AdminFormField>
+
           <AdminFormField label="Order status" htmlFor="admin-orders-status">
             <select
               id="admin-orders-status"
@@ -131,6 +153,23 @@ export function AdminOrders() {
                   {option.label}
                 </option>
               ))}
+            </select>
+          </AdminFormField>
+
+          <AdminFormField label="Sort by" htmlFor="admin-orders-sort">
+            <select
+              id="admin-orders-sort"
+              value={sort}
+              onChange={(event) => {
+                setSort(event.target.value as AdminOrderSortOption);
+                setPage(1);
+              }}
+              className={adminSelectClass}
+            >
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="amount_desc">Amount: high to low</option>
+              <option value="amount_asc">Amount: low to high</option>
             </select>
           </AdminFormField>
         </div>
@@ -249,6 +288,11 @@ export function AdminOrders() {
                       >
                         {formatAdminPaymentStatus(order.paymentStatus)}
                       </AdminBadge>
+                      {order.paymentMethod ? (
+                        <p className="mt-1 text-[11px] text-muted-foreground">
+                          {formatPaymentMethod(order.paymentMethod)}
+                        </p>
+                      ) : null}
                     </td>
                     <td className="px-4 py-3.5">
                       <AdminBadge tone={getAdminOrderStatusTone(order.status)}>

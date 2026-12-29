@@ -177,6 +177,48 @@ export function AdminSellerApplications() {
         }
       />
 
+      <section
+        aria-label="Seller application summary"
+        className="grid grid-cols-2 gap-3 lg:grid-cols-4"
+      >
+        {[
+          {
+            label: "Total Applications",
+            value: overview?.total ?? 0,
+            className: "text-foreground",
+          },
+          {
+            label: "Pending Review",
+            value: counts?.pending ?? 0,
+            className: "text-tertiary",
+          },
+          {
+            label: "Approved",
+            value: counts?.approved ?? 0,
+            className: "text-primary",
+          },
+          {
+            label: "Rejected",
+            value: counts?.rejected ?? 0,
+            className: "text-destructive",
+          },
+        ].map((item) => (
+          <div
+            key={item.label}
+            className="rounded-2xl border border-border bg-card px-4 py-3.5"
+          >
+            <p className="text-xs font-medium text-muted-foreground">
+              {item.label}
+            </p>
+            <p
+              className={`mt-1 font-mono text-2xl font-semibold ${item.className}`}
+            >
+              {overviewQuery.isLoading ? "—" : item.value}
+            </p>
+          </div>
+        ))}
+      </section>
+
       <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div>
           <p className="text-xs font-semibold text-foreground">

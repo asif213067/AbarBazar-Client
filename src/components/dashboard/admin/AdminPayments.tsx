@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { fetchAdminPayments, refundAdminPayment } from "@/lib/admin-api";
 import { adminKeys, invalidateAdminQueries } from "@/lib/admin-queries";
 import {
@@ -39,6 +40,7 @@ import { AdminFormField, adminSelectClass } from "./AdminFormField";
 import { AdminPageHeader } from "./AdminPageHeader";
 import { AdminPagination } from "./AdminPagination";
 import { AdminReasonDialog } from "./AdminReasonDialog";
+import { AdminSearchInput } from "./AdminSearchInput";
 import {
   AdminEmptyState,
   AdminErrorState,
@@ -52,6 +54,8 @@ const PAGE_SIZE = 10;
 export function AdminPayments() {
   const queryClient = useQueryClient();
   const searchParams = useSearchParams();
+  const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search);
   const [status, setStatus] = useState<"all" | AdminPaymentRecordStatus>(() => {
     const param = searchParams.get("status");
     return ADMIN_PAYMENT_RECORD_STATUS_OPTIONS.some(
@@ -61,6 +65,7 @@ export function AdminPayments() {
       : "all";
   });
   const [method, setMethod] = useState<"all" | AdminPaymentMethod>("all");
+  const [reviewFilter, setReviewFilter] = useState<"all" | "manual">("all");
   const [page, setPage] = useState(1);
   const [selectedPayment, setSelectedPayment] = useState<AdminPayment | null>(
     null
@@ -71,8 +76,10 @@ export function AdminPayments() {
   const params: AdminPaymentsParams = {
     page,
     limit: PAGE_SIZE,
+    search: debouncedSearch.trim() || undefined,
     status: status === "all" ? undefined : status,
     method: method === "all" ? undefined : method,
+    requiresManualReview: reviewFilter === "manual" ? true : undefined,
   };
 
   const paymentsQuery = useQuery({
@@ -153,7 +160,20 @@ export function AdminPayments() {
       </div>
 
       <div className="rounded-2xl border border-border bg-card p-4 sm:p-5">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:max-w-2xl">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))]">
+          <AdminFormField label="Search payments" htmlFor="admin-payments-search">
+            <AdminSearchInput
+              id="admin-payments-search"
+              value={search}
+              onChange={(value) => {
+                setSearch(value);
+                setPage(1);
+              }}
+              placeholder="Transaction ID, gateway ref, or order ID..."
+              ariaLabel="Search payments by transaction ID, gateway reference, or order ID"
+            />
+          </AdminFormField>
+
           <AdminFormField label="Payment status" htmlFor="admin-payments-status">
             <select
               id="admin-payments-status"
@@ -189,6 +209,21 @@ export function AdminPayments() {
                   {option.label}
                 </option>
               ))}
+            </select>
+          </AdminFormField>
+
+          <AdminFormField label="Review flag" htmlFor="admin-payments-review">
+            <select
+              id="admin-payments-review"
+              value={reviewFilter}
+              onChange={(event) => {
+                setReviewFilter(event.target.value as "all" | "manual");
+                setPage(1);
+              }}
+              className={adminSelectClass}
+            >
+              <option value="all">All records</option>
+              <option value="manual">Needs manual review</option>
             </select>
           </AdminFormField>
         </div>
@@ -279,9 +314,22 @@ export function AdminPayments() {
                         {formatPaymentMethod(payment.method)}
                       </td>
                       <td className="px-4 py-3.5">
-                        <AdminBadge tone={getPaymentRecordTone(payment.status)}>
-                          {formatPaymentRecordStatus(payment.status)}
-                        </AdminBadge>
+                        <div className="flex flex-col items-start gap-1">
+                          <AdminBadge tone={getPaymentRecordTone(payment.status)}>
+                            {formatPaymentRecordStatus(payment.status)}
+                          </AdminBadge>
+                          {payment.requiresManualReview ? (
+                            <span
+                              title={
+                                payment.manualReviewReason ??
+                                "Flagged for manual review"
+                              }
+                              className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800"
+                            >
+                              Manual Review
+                            </span>
+                          ) : null}
+                        </div>
                       </td>
                       <td className="whitespace-nowrap px-4 py-3.5 text-xs text-muted-foreground">
                         {formatAdminDate(payment.createdAt)}

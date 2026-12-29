@@ -40,6 +40,8 @@ function listingStatusLabel(status: string): string {
       return "Active";
     case "rejected":
       return "Rejected";
+    case "removed":
+      return "Removed";
     case "sold":
       return "Sold";
     default:
@@ -53,6 +55,7 @@ function listingStatusTone(status: string): AdminTone {
     status === "approved" ||
     status === "active" ||
     status === "rejected" ||
+    status === "removed" ||
     status === "sold"
   ) {
     return getAdminListingStatusTone(status);
@@ -63,7 +66,7 @@ function listingStatusTone(status: string): AdminTone {
 function listingStatusBarClass(status: string): string {
   if (status === "pending") return "bg-tertiary";
   if (status === "approved" || status === "active") return "bg-primary";
-  if (status === "rejected") return "bg-destructive";
+  if (status === "rejected" || status === "removed") return "bg-destructive";
   if (status === "sold") return "bg-secondary";
   return "bg-muted-foreground";
 }

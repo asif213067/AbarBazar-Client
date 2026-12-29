@@ -376,6 +376,8 @@ export async function fetchAdminOrders(
       limit,
       status: params.status,
       paymentStatus: params.paymentStatus,
+      search: params.search,
+      sort: params.sort,
     })}`
   );
   return {
@@ -409,6 +411,11 @@ export async function fetchAdminPayments(
       limit,
       status: params.status,
       method: params.method,
+      search: params.search,
+      requiresManualReview:
+        params.requiresManualReview === undefined
+          ? undefined
+          : String(params.requiresManualReview),
     })}`
   );
   return {

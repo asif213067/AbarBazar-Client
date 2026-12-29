@@ -12,7 +12,7 @@ import {
 } from "@/lib/format";
 
 export default function BuyerWishlistPage() {
-  const { items, isLoading, isError } = useWishlist();
+  const { items, isLoading, isError, refetch } = useWishlist();
 
   return (
     <div className="space-y-6">
@@ -38,6 +38,13 @@ export default function BuyerWishlistPage() {
           <p className="mt-3 text-sm font-semibold text-foreground">
             Unable to load your wishlist right now
           </p>
+          <button
+            type="button"
+            onClick={() => void refetch()}
+            className="mt-4 inline-flex h-9 items-center rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground"
+          >
+            Try Again
+          </button>
         </div>
       ) : items.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-border bg-card p-12 text-center">

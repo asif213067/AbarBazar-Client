@@ -1,6 +1,7 @@
 import { ApiRequestError, getServerBaseUrl } from "@/lib/api";
 import type {
   BuyerOrder,
+  BuyerOverviewAnalytics,
   OrderStatus,
   PaginatedOrdersResponse,
   SellerApplicationItem,
@@ -47,6 +48,47 @@ export async function fetchMyOrders(params?: {
       totalPages: 0,
     },
   };
+}
+
+export async function fetchMyOrderById(orderId: string): Promise<BuyerOrder> {
+  const res = await fetch(
+    `${base()}/api/v1/orders/${encodeURIComponent(orderId)}`,
+    {
+      credentials: "include",
+      cache: "no-store",
+    }
+  );
+  const json = (await res.json().catch(() => ({}))) as Partial<
+    ApiResponse<BuyerOrder>
+  >;
+
+  if (!res.ok || !json.data) {
+    throw new ApiRequestError(
+      res.status,
+      json.message || "Failed to load order details."
+    );
+  }
+
+  return json.data;
+}
+
+export async function fetchBuyerOverviewAnalytics(): Promise<BuyerOverviewAnalytics> {
+  const res = await fetch(`${base()}/api/v1/analytics/buyer/overview`, {
+    credentials: "include",
+    cache: "no-store",
+  });
+  const json = (await res.json().catch(() => ({}))) as Partial<
+    ApiResponse<BuyerOverviewAnalytics>
+  >;
+
+  if (!res.ok || !json.data) {
+    throw new ApiRequestError(
+      res.status,
+      json.message || "Failed to load buyer overview statistics."
+    );
+  }
+
+  return json.data;
 }
 
 export async function cancelMyOrder(orderId: string): Promise<BuyerOrder> {

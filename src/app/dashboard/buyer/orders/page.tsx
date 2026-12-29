@@ -53,6 +53,7 @@ const STATUS_TABS: Array<{ value: OrderStatus | "all"; label: string }> = [
   { value: "shipped", label: "Shipped" },
   { value: "delivered", label: "Delivered" },
   { value: "cancelled", label: "Cancelled" },
+  { value: "refunded", label: "Refunded" },
 ];
 
 type ReviewModalState =
@@ -455,6 +456,13 @@ export default function BuyerOrdersPage() {
                         Request Refund
                       </button>
                     )}
+
+                    <Link
+                      href={`/dashboard/buyer/orders/${order.id}`}
+                      className="inline-flex h-9 items-center justify-center rounded-lg border border-border bg-card px-3.5 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
+                    >
+                      Details
+                    </Link>
 
                     <Link
                       href={`/listings/${order.listingId}`}

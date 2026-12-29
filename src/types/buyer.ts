@@ -48,6 +48,23 @@ export interface PaginatedOrdersResponse {
   meta: PaginationMeta;
 }
 
+export interface BuyerOverviewAnalytics {
+  orders: {
+    total: number;
+    active: number;
+    delivered: number;
+    byStatus: Record<OrderStatus, number>;
+  };
+  spending: {
+    totalPaid: number;
+    paidOrders: number;
+    totalRefunded: number;
+  };
+  reviews: {
+    total: number;
+  };
+}
+
 export interface SellerApplicationItem {
   id: string;
   userId: string;

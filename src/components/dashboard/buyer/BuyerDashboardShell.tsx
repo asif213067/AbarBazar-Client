@@ -41,6 +41,12 @@ function getPageTitle(pathname: string): string {
   if (pathname.startsWith("/dashboard/buyer/notifications")) {
     return "Notifications";
   }
+  if (
+    pathname.startsWith("/dashboard/buyer/orders/") &&
+    pathname !== "/dashboard/buyer/orders/"
+  ) {
+    return "Order Details";
+  }
   const match = SIDEBAR_ITEMS.find((item) =>
     item.exact ? pathname === item.href : pathname.startsWith(item.href)
   );

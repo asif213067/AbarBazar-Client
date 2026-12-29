@@ -7,32 +7,70 @@ import {
   Heart,
   Package,
   Search,
+  Star,
   Truck,
+  Wallet,
 } from "lucide-react";
 import { MarketplaceImage } from "@/components/shared/MarketplaceImage";
 import { ProductCard } from "@/components/shared/ProductCard";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useWishlist } from "@/hooks/useWishlist";
 import { fetchListings } from "@/lib/api";
-import { fetchMyOrders } from "@/lib/buyer-api";
+import {
+  fetchBuyerOverviewAnalytics,
+  fetchMyOrders,
+  fetchMyReviews,
+} from "@/lib/buyer-api";
+import { formatBDT } from "@/lib/format";
 import {
   formatOrderStatusLabel,
   formatPaymentStatusLabel,
   getOrderStatusBadgeClasses,
+  type OrderStatus,
 } from "@/types/buyer";
-import { formatBDT } from "@/lib/format";
+
+const STATUS_SUMMARY_ORDER: OrderStatus[] = [
+  "pending",
+  "confirmed",
+  "shipped",
+  "delivered",
+  "cancelled",
+  "refunded",
+];
 
 export default function BuyerOverviewPage() {
   const { user } = useCurrentUser();
   const { items: wishlistItems } = useWishlist();
 
   const {
+    data: analytics,
+    isLoading: analyticsLoading,
+    isError: analyticsError,
+  } = useQuery({
+    queryKey: ["buyer-analytics", user?.id],
+    queryFn: fetchBuyerOverviewAnalytics,
+    enabled: Boolean(user?.id),
+  });
+
+  const {
     data: ordersData,
     isLoading: ordersLoading,
     isError: ordersError,
+    refetch: refetchOrders,
   } = useQuery({
     queryKey: ["buyer-orders", user?.id, "summary"],
-    queryFn: () => fetchMyOrders({ page: 1, limit: 20 }),
+    queryFn: () => fetchMyOrders({ page: 1, limit: 5 }),
+    enabled: Boolean(user?.id),
+  });
+
+  const {
+    data: reviewsData,
+    isLoading: reviewsLoading,
+    isError: reviewsError,
+    refetch: refetchReviews,
+  } = useQuery({
+    queryKey: ["buyer-reviews", user?.id, "recent"],
+    queryFn: () => fetchMyReviews(1, 3),
     enabled: Boolean(user?.id),
   });
 
@@ -41,39 +79,41 @@ export default function BuyerOverviewPage() {
     queryFn: () => fetchListings({ page: 1, limit: 4, sort: "newest" }),
   });
 
-  const orders = ordersData?.orders ?? [];
-  const totalOrders = ordersData?.meta.total ?? 0;
-  const activeOrders = orders.filter((o) =>
-    ["pending", "confirmed", "shipped"].includes(o.status)
-  ).length;
-  const completedOrders = orders.filter((o) => o.status === "delivered").length;
-  const recentOrders = orders.slice(0, 4);
+  const recentOrders = ordersData?.orders ?? [];
+  const recentReviews = reviewsData?.reviews ?? [];
   const recommended = recommendedData?.listings ?? [];
+
+  const totalOrders = analytics?.orders.total ?? 0;
+  const activeOrders = analytics?.orders.active ?? 0;
+  const completedOrders = analytics?.orders.delivered ?? 0;
+  const totalSpent = analytics?.spending.totalPaid ?? 0;
+  const statusCounts = analytics?.orders.byStatus;
 
   const statCards = [
     {
       label: "Total Orders",
-      value: totalOrders,
+      value: String(totalOrders),
       icon: Package,
       iconClass: "bg-surface-container text-foreground",
     },
     {
-      label: "Active Orders",
-      value: activeOrders,
-      icon: Truck,
+      label: "Total Spent",
+      value: formatBDT(totalSpent),
+      icon: Wallet,
       iconClass: "bg-primary-container text-on-primary-container",
+      isMoney: true,
+    },
+    {
+      label: "Active Orders",
+      value: String(activeOrders),
+      icon: Truck,
+      iconClass: "bg-tertiary-container text-tertiary",
     },
     {
       label: "Completed Orders",
-      value: completedOrders,
+      value: String(completedOrders),
       icon: CheckCircle2,
       iconClass: "bg-primary-container text-on-primary-container",
-    },
-    {
-      label: "Wishlist Items",
-      value: wishlistItems.length,
-      icon: Heart,
-      iconClass: "bg-tertiary-container text-tertiary",
     },
   ];
 
@@ -100,32 +140,66 @@ export default function BuyerOverviewPage() {
       </section>
 
       {/* KPI Summary Cards */}
-      <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {statCards.map((stat) => {
-          const Icon = stat.icon;
-          return (
-            <div
-              key={stat.label}
-              className="flex items-center justify-between rounded-2xl border border-border bg-card p-5"
-            >
-              <div>
-                <p className="text-xs font-medium text-muted-foreground">
-                  {stat.label}
-                </p>
-                <p className="mt-1 font-mono text-2xl font-semibold text-foreground sm:text-3xl">
-                  {ordersLoading && stat.label !== "Wishlist Items"
-                    ? "—"
-                    : stat.value}
-                </p>
-              </div>
-              <span
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${stat.iconClass}`}
+      <section className="space-y-3">
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          {statCards.map((stat) => {
+            const Icon = stat.icon;
+            return (
+              <div
+                key={stat.label}
+                className="flex items-center justify-between gap-2 rounded-2xl border border-border bg-card p-5"
               >
-                <Icon className="h-5 w-5" />
-              </span>
-            </div>
-          );
-        })}
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-muted-foreground">
+                    {stat.label}
+                  </p>
+                  <p
+                    className={`mt-1 truncate font-mono font-semibold text-foreground ${
+                      stat.isMoney ? "text-xl sm:text-2xl" : "text-2xl sm:text-3xl"
+                    }`}
+                  >
+                    {analyticsLoading || analyticsError ? "—" : stat.value}
+                  </p>
+                </div>
+                <span
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${stat.iconClass}`}
+                >
+                  <Icon className="h-5 w-5" />
+                </span>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Order Status Breakdown & Wishlist Link */}
+        {statusCounts ? (
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card px-4 py-3 text-xs">
+            <span className="mr-1 font-semibold text-foreground">
+              Order Breakdown:
+            </span>
+            {STATUS_SUMMARY_ORDER.map((status) => (
+              <Link
+                key={status}
+                href="/dashboard/buyer/orders"
+                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-opacity hover:opacity-80 ${getOrderStatusBadgeClasses(status)}`}
+              >
+                <span>{formatOrderStatusLabel(status)}</span>
+                <span className="font-mono">{statusCounts[status] ?? 0}</span>
+              </Link>
+            ))}
+            <Link
+              href="/dashboard/buyer/wishlist"
+              className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-surface-low px-2.5 py-0.5 text-[11px] font-semibold text-foreground hover:text-primary"
+            >
+              <Heart className="h-3 w-3 text-primary" />
+              <span>Wishlist: {wishlistItems.length}</span>
+            </Link>
+          </div>
+        ) : analyticsError ? (
+          <p className="text-xs text-destructive">
+            Could not load accurate order statistics right now.
+          </p>
+        ) : null}
       </section>
 
       {/* Recent Orders */}
@@ -153,8 +227,17 @@ export default function BuyerOverviewPage() {
               ))}
             </div>
           ) : ordersError ? (
-            <div className="p-8 text-center text-sm text-destructive">
-              Could not load your recent orders. Please try again.
+            <div className="flex flex-col items-center p-8 text-center">
+              <p className="text-sm text-destructive">
+                Could not load your recent orders. Please try again.
+              </p>
+              <button
+                type="button"
+                onClick={() => void refetchOrders()}
+                className="mt-3 inline-flex h-8 items-center rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground"
+              >
+                Try Again
+              </button>
             </div>
           ) : recentOrders.length === 0 ? (
             <div className="p-10 text-center">
@@ -232,16 +315,114 @@ export default function BuyerOverviewPage() {
                       </td>
                       <td className="px-5 py-3.5 text-right">
                         <Link
-                          href={`/listings/${order.listingId}`}
+                          href={`/dashboard/buyer/orders/${order.id}`}
                           className="inline-flex h-8 items-center justify-center rounded-lg border border-border bg-card px-3 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
                         >
-                          View Listing
+                          View Details
                         </Link>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Recent Reviews */}
+      <section>
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="font-display text-xl text-foreground">
+            Recent Reviews
+          </h2>
+          <Link
+            href="/dashboard/buyer/reviews"
+            className="text-xs font-semibold text-primary hover:underline"
+          >
+            View all reviews
+          </Link>
+        </div>
+
+        <div className="rounded-2xl border border-border bg-card">
+          {reviewsLoading ? (
+            <div className="space-y-3 p-6">
+              {Array.from({ length: 2 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="h-16 animate-pulse rounded-lg bg-surface-container"
+                />
+              ))}
+            </div>
+          ) : reviewsError ? (
+            <div className="flex flex-col items-center p-8 text-center">
+              <p className="text-sm text-destructive">
+                Could not load your recent reviews.
+              </p>
+              <button
+                type="button"
+                onClick={() => void refetchReviews()}
+                className="mt-3 inline-flex h-8 items-center rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground"
+              >
+                Try Again
+              </button>
+            </div>
+          ) : recentReviews.length === 0 ? (
+            <div className="p-8 text-center">
+              <p className="text-sm font-semibold text-foreground">
+                No reviews submitted yet
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Once an order is delivered, you can rate and review the seller.
+              </p>
+              <Link
+                href="/dashboard/buyer/orders"
+                className="mt-4 inline-flex h-9 items-center justify-center rounded-lg border border-border bg-card px-4 text-xs font-semibold text-foreground hover:border-primary hover:text-primary"
+              >
+                View My Orders
+              </Link>
+            </div>
+          ) : (
+            <div className="divide-y divide-border/60">
+              {recentReviews.map((review) => (
+                <article
+                  key={review.id}
+                  className="flex flex-col gap-3 p-5 sm:flex-row sm:items-start sm:justify-between"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex items-center gap-0.5">
+                        {Array.from({ length: 5 }).map((_, idx) => (
+                          <Star
+                            key={idx}
+                            className={`h-3.5 w-3.5 ${
+                              idx < review.rating
+                                ? "fill-amber-400 text-amber-400"
+                                : "text-border"
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      <span className="text-[11px] text-muted-foreground">
+                        {new Date(review.createdAt).toLocaleDateString("en-BD", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        })}
+                      </span>
+                    </div>
+                    <p className="mt-1.5 line-clamp-2 text-sm text-foreground">
+                      {review.comment}
+                    </p>
+                  </div>
+                  <Link
+                    href={`/listings/${review.listingId}`}
+                    className="inline-flex h-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-low px-3 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
+                  >
+                    View Listing
+                  </Link>
+                </article>
+              ))}
             </div>
           )}
         </div>

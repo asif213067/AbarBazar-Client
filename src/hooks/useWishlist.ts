@@ -47,6 +47,7 @@ export function useWishlist() {
     data: items = [],
     isLoading,
     isError,
+    refetch,
   } = useQuery({
     queryKey,
     queryFn: fetchWishlist,
@@ -197,6 +198,7 @@ export function useWishlist() {
     isPendingFor,
     isLoading: Boolean(userId) && isLoading,
     isError,
+    refetch,
     toggleWishlist,
   };
 }

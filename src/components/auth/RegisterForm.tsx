@@ -9,6 +9,7 @@ import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth";
+import { submitSellerApplication } from "@/lib/buyer-api";
 import {
   registerSchema,
   type RegisterFormValues,
@@ -37,6 +38,9 @@ export function RegisterForm() {
       password: "",
       confirmPassword: "",
       intent: defaultIntent,
+      businessName: "",
+      nidOrDocument: "",
+      businessDescription: "",
     },
   });
 
@@ -59,10 +63,23 @@ export function RegisterForm() {
       }
 
       if (values.intent === "seller") {
-        toast.success(
-          "Account created! You can now submit your seller application for admin approval."
-        );
-        router.push("/?welcome=seller");
+        try {
+          await submitSellerApplication({
+            businessName: values.businessName?.trim() || "",
+            businessDescription: values.businessDescription?.trim() || "",
+            nidOrDocument: values.nidOrDocument?.trim() || "",
+          });
+          toast.success(
+            "Account created and seller application submitted for admin approval!"
+          );
+        } catch (appErr) {
+          toast.error(
+            appErr instanceof Error
+              ? `Account created, but seller application could not be submitted: ${appErr.message}`
+              : "Account created, but seller application could not be submitted. Please submit it here."
+          );
+        }
+        router.push("/dashboard/buyer/become-seller");
       } else {
         toast.success("Welcome to AbarBazar! Your account is ready.");
         router.push("/");
@@ -88,7 +105,9 @@ export function RegisterForm() {
       <div className="mt-6">
         <GoogleSignInButton
           callbackPath={
-            selectedIntent === "seller" ? "/?welcome=seller" : "/"
+            selectedIntent === "seller"
+              ? "/dashboard/buyer/become-seller"
+              : "/"
           }
         />
       </div>
@@ -163,7 +182,7 @@ export function RegisterForm() {
             <PasswordInput
               id="register-password"
               autoComplete="new-password"
-              placeholder="Min. 8 chars."
+              placeholder="Min. 6 chars."
               hasError={Boolean(errors.password)}
               {...register("password")}
             />
@@ -197,7 +216,8 @@ export function RegisterForm() {
         </div>
 
         <p className="-mt-1 text-[11px] text-muted-foreground">
-          Use at least 8 characters with a mix of letters and numbers.
+          Use at least 6 characters with at least one uppercase and one
+          lowercase letter.
         </p>
 
         {/* Buyer vs Seller Intent */}
@@ -274,6 +294,88 @@ export function RegisterForm() {
             </button>
           </div>
         </div>
+
+        {selectedIntent === "seller" ? (
+          <div className="space-y-3 rounded-xl border border-border bg-surface-low p-4">
+            <p className="text-[11px] leading-4 text-muted-foreground">
+              Your account starts with normal buyer access while an admin
+              reviews your seller application.
+            </p>
+            <div>
+              <label
+                htmlFor="register-business-name"
+                className="mb-1.5 block text-xs font-semibold text-foreground"
+              >
+                Business / Shop Name <span className="text-destructive">*</span>
+              </label>
+              <input
+                id="register-business-name"
+                type="text"
+                placeholder="e.g., Dhaka Gadget Hub"
+                className={`h-10 w-full rounded-lg border bg-card px-3.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none ${
+                  errors.businessName
+                    ? "border-destructive focus:border-destructive"
+                    : "border-border focus:border-primary"
+                }`}
+                {...register("businessName")}
+              />
+              {errors.businessName && (
+                <p className="mt-1 text-xs text-destructive">
+                  {errors.businessName.message}
+                </p>
+              )}
+            </div>
+            <div>
+              <label
+                htmlFor="register-nid"
+                className="mb-1.5 block text-xs font-semibold text-foreground"
+              >
+                NID or Supporting Document Reference{" "}
+                <span className="text-destructive">*</span>
+              </label>
+              <input
+                id="register-nid"
+                type="text"
+                placeholder="Document number or secure link"
+                className={`h-10 w-full rounded-lg border bg-card px-3.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none ${
+                  errors.nidOrDocument
+                    ? "border-destructive focus:border-destructive"
+                    : "border-border focus:border-primary"
+                }`}
+                {...register("nidOrDocument")}
+              />
+              {errors.nidOrDocument && (
+                <p className="mt-1 text-xs text-destructive">
+                  {errors.nidOrDocument.message}
+                </p>
+              )}
+            </div>
+            <div>
+              <label
+                htmlFor="register-business-description"
+                className="mb-1.5 block text-xs font-semibold text-foreground"
+              >
+                Business Description <span className="text-destructive">*</span>
+              </label>
+              <textarea
+                id="register-business-description"
+                rows={3}
+                placeholder="Describe what kinds of pre-owned products you plan to sell..."
+                className={`w-full rounded-lg border bg-card px-3.5 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none ${
+                  errors.businessDescription
+                    ? "border-destructive focus:border-destructive"
+                    : "border-border focus:border-primary"
+                }`}
+                {...register("businessDescription")}
+              />
+              {errors.businessDescription && (
+                <p className="mt-1 text-xs text-destructive">
+                  {errors.businessDescription.message}
+                </p>
+              )}
+            </div>
+          </div>
+        ) : null}
 
         <Button
           type="submit"

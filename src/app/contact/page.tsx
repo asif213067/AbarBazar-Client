@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { ContactFaq } from "@/components/contact/ContactFaq";
 import { ContactForm } from "@/components/contact/ContactForm";
+import { OpenAssistantButton } from "@/components/shared/OpenAssistantButton";
 import { SiteFooter } from "@/components/shared/SiteFooter";
 import { SiteHeader } from "@/components/shared/SiteHeader";
 import { SocialLinks } from "@/components/shared/SocialLinks";
@@ -153,7 +154,10 @@ export default function ContactPage() {
         </section>
 
         {/* FAQ */}
-        <section className="border-t border-border/60 bg-surface-low">
+        <section
+          id="faq"
+          className="scroll-mt-20 border-t border-border/60 bg-surface-low"
+        >
           <ContactFaq />
         </section>
 
@@ -170,13 +174,10 @@ export default function ContactPage() {
                   BDT pricing checks, or general platform guidance.
                 </p>
               </div>
-              <Link
-                href="/assistant"
-                className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
-              >
+              <OpenAssistantButton className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90">
                 <Sparkles className="h-4 w-4" />
                 Open Assistant
-              </Link>
+              </OpenAssistantButton>
             </div>
           </div>
         </section>

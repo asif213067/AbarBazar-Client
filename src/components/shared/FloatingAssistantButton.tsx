@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Sparkles, X } from "lucide-react";
 import { ApiRequestError } from "@/lib/api";
 import { sendAssistantMessage } from "@/lib/assistant-api";
@@ -12,6 +12,7 @@ import {
 import { AssistantChatDialog } from "./AssistantChatDialog";
 
 const MAX_CLIENT_HISTORY = 6;
+export const OPEN_ASSISTANT_EVENT = "abarbazar:open-assistant";
 
 export function FloatingAssistantButton() {
   const [open, setOpen] = useState(false);
@@ -24,6 +25,14 @@ export function FloatingAssistantButton() {
     status?: number;
     retryText?: string;
   } | null>(null);
+
+  useEffect(() => {
+    const handleOpenAssistant = () => setOpen(true);
+    window.addEventListener(OPEN_ASSISTANT_EVENT, handleOpenAssistant);
+    return () => {
+      window.removeEventListener(OPEN_ASSISTANT_EVENT, handleOpenAssistant);
+    };
+  }, []);
 
   const sendMessage = async (rawText: string, skipAppendUser = false) => {
     const text = rawText.trim();

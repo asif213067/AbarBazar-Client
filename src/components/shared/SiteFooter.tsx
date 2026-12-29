@@ -4,21 +4,26 @@ import { useState, type FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { toast } from "sonner";
+import { OpenAssistantButton } from "@/components/shared/OpenAssistantButton";
 import { SocialLinks } from "@/components/shared/SocialLinks";
 
 const NAVIGATION_LINKS = [
   { href: "/", label: "Home" },
-  { href: "/listings", label: "Browse Listings" },
+  { href: "/listings", label: "Browse Marketplace" },
   { href: "/categories", label: "Categories" },
   { href: "/about", label: "About Us" },
-  { href: "/contact", label: "Contact" },
+  { href: "/contact", label: "Contact Us" },
 ];
 
-const MARKETPLACE_LINKS = [
-  { href: "/register?role=seller", label: "Become a Seller" },
-  { href: "/assistant", label: "AbarBazer Assistant" },
-  { href: "/safety", label: "Safety Guidelines" },
-  { href: "/help", label: "Help Center" },
+const MARKETPLACE_LINKS: Array<
+  | { kind: "link"; href: string; label: string }
+  | { kind: "assistant"; label: string }
+> = [
+  { kind: "link", href: "/register?role=seller", label: "Become a Seller" },
+  { kind: "assistant", label: "AbarBazar Assistant" },
+  { kind: "link", href: "/safety", label: "Safety Guidance" },
+  { kind: "link", href: "/help", label: "Help Center" },
+  { kind: "link", href: "/contact#faq", label: "FAQ" },
 ];
 
 export function SiteFooter() {
@@ -95,12 +100,18 @@ export function SiteFooter() {
             <ul className="mt-4 space-y-2.5">
               {MARKETPLACE_LINKS.map((link) => (
                 <li key={link.label}>
-                  <Link
-                    href={link.href}
-                    className="text-sm text-muted-foreground transition-colors duration-150 hover:text-primary"
-                  >
-                    {link.label}
-                  </Link>
+                  {link.kind === "assistant" ? (
+                    <OpenAssistantButton className="text-left text-sm text-muted-foreground transition-colors duration-150 hover:text-primary">
+                      {link.label}
+                    </OpenAssistantButton>
+                  ) : (
+                    <Link
+                      href={link.href}
+                      className="text-sm text-muted-foreground transition-colors duration-150 hover:text-primary"
+                    >
+                      {link.label}
+                    </Link>
+                  )}
                 </li>
               ))}
             </ul>

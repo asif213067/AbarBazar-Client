@@ -21,6 +21,10 @@ import {
   formatConditionLabel,
   getConditionBadgeClasses,
 } from "@/lib/format";
+import {
+  canUserPurchase,
+  getPurchaseRestrictionMessage,
+} from "@/types/auth";
 import type {
   Listing,
   RatingSummary,
@@ -52,6 +56,10 @@ export function ProductDetailsClient({
     listing.status === "approved" || listing.status === "active";
   const isSold = listing.status === "sold";
   const isOwnListing = Boolean(user && user.id === listing.sellerId);
+  const eligibleToPurchase = !isAuthenticated || canUserPurchase(user);
+  const purchaseRestrictionMessage = isAuthenticated
+    ? getPurchaseRestrictionMessage(user)
+    : null;
 
   const sellerDisplayName =
     listing.seller?.businessName || listing.seller?.name || "AbarBazar Seller";
@@ -66,6 +74,14 @@ export function ProductDetailsClient({
     if (!isAuthenticated) {
       toast.info("Please log in to purchase this item.");
       router.push("/login");
+      return;
+    }
+
+    if (!canUserPurchase(user)) {
+      toast.error(
+        getPurchaseRestrictionMessage(user) ??
+          "Your account is not eligible to purchase listings."
+      );
       return;
     }
 
@@ -213,19 +229,29 @@ export function ProductDetailsClient({
 
             {/* Actions */}
             <div className="mt-5 flex items-center gap-2.5">
-              <Button
-                type="button"
-                onClick={handleBuyNowClick}
-                disabled={!isAvailable || isOwnListing}
-                className="h-11 flex-1 gap-2 rounded-lg bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
-              >
-                <ShoppingBag className="h-4 w-4" />
-                {isSold
-                  ? "Already Sold"
-                  : isOwnListing
-                    ? "Your Listing"
-                    : "Buy Now"}
-              </Button>
+              {eligibleToPurchase ? (
+                <Button
+                  type="button"
+                  onClick={handleBuyNowClick}
+                  disabled={!isAvailable || isOwnListing}
+                  className="h-11 flex-1 gap-2 rounded-lg bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
+                >
+                  <ShoppingBag className="h-4 w-4" />
+                  {isSold
+                    ? "Already Sold"
+                    : isOwnListing
+                      ? "Your Listing"
+                      : "Buy Now"}
+                </Button>
+              ) : (
+                <div
+                  role="status"
+                  className="flex-1 rounded-lg border border-border bg-surface-low px-3.5 py-2.5 text-xs font-medium text-muted-foreground"
+                >
+                  {purchaseRestrictionMessage ??
+                    "Purchasing is not available for your account."}
+                </div>
+              )}
               <WishlistButton
                 listingId={listing.id}
                 disabled={isSold}
@@ -322,12 +348,14 @@ export function ProductDetailsClient({
         </section>
       )}
 
-      <BuyNowModal
-        listing={listing}
-        open={checkoutOpen}
-        onClose={() => setCheckoutOpen(false)}
-        defaultName={user?.name ?? ""}
-      />
+      {eligibleToPurchase && (
+        <BuyNowModal
+          listing={listing}
+          open={checkoutOpen}
+          onClose={() => setCheckoutOpen(false)}
+          defaultName={user?.name ?? ""}
+        />
+      )}
     </div>
   );
 }

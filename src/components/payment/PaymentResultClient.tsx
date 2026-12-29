@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { ApiRequestError } from "@/lib/api";
 import { formatBDT } from "@/lib/format";
 import {
@@ -21,6 +22,7 @@ import {
   fetchOrderById,
   initiateOrderPayment,
 } from "@/lib/payment-api";
+import { canUserPurchase } from "@/types/auth";
 import { formatOrderStatusLabel } from "@/types/buyer";
 import {
   formatPaymentMethodLabel,
@@ -46,6 +48,7 @@ function parseGatewayParam(value: string | null): PaymentGateway | null {
 }
 
 export function PaymentResultClient({ mode }: PaymentResultClientProps) {
+  const { user } = useCurrentUser();
   const searchParams = useSearchParams();
   const orderId = searchParams.get("orderId")?.trim() || "";
   const gatewayParam = parseGatewayParam(searchParams.get("gateway"));
@@ -328,6 +331,7 @@ export function PaymentResultClient({ mode }: PaymentResultClientProps) {
   const isCancelled =
     reasonParam === "cancelled" || payment?.status === "cancelled";
   const canRetry =
+    canUserPurchase(user) &&
     Boolean(order) &&
     order?.status === "pending" &&
     order?.paymentStatus !== "paid";

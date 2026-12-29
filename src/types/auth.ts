@@ -52,3 +52,30 @@ export function getDashboardLinks(user: SessionUserProfile): Array<{
 
   return [{ key: "buyer", href: "/dashboard/buyer", label: "Buyer Dashboard" }];
 }
+
+export function canUserPurchase(
+  user: SessionUserProfile | null | undefined
+): boolean {
+  if (!user || user.isBanned) return false;
+  if (user.role === "user") return true;
+  return user.role === "seller" && user.sellerStatus === "approved";
+}
+
+export function getPurchaseRestrictionMessage(
+  user: SessionUserProfile | null | undefined
+): string | null {
+  if (!user) return null;
+  if (user.isBanned) {
+    return "Your account has been banned and cannot purchase listings.";
+  }
+  if (user.role === "admin") {
+    return "Administrators cannot purchase listings or initiate checkout.";
+  }
+  if (user.role === "seller" && user.sellerStatus !== "approved") {
+    if (user.sellerStatus === "rejected") {
+      return "Your seller account was rejected and cannot purchase listings right now.";
+    }
+    return "Your seller account is pending approval and cannot purchase listings yet.";
+  }
+  return null;
+}
